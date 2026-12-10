@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SAMBUNG KATA - Arcade Word Chain</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Outfit, Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Outfit"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'float': 'float 3.2s ease-in-out infinite',
+                        'glow-pulse': 'glowPulse 2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.88) translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-3px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(5px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-7px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(7px, 0, 0)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        glowPulse: {
+                            '0%, 100%': { boxShadow: '0 0 20px rgba(34, 211, 238, 0.25), inset 0 0 12px rgba(34, 211, 238, 0.1)' },
+                            '50%': { boxShadow: '0 0 35px rgba(168, 85, 247, 0.45), inset 0 0 18px rgba(168, 85, 247, 0.2)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Optimasi Viewport Adaptif (100dvh + min-height fallback) untuk desktop, mobile, & iframe Itch.io */
+        html {
+            width: 100%;
+            min-height: 100%;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Latar Belakang Grid Neon Arcade */
+        .arcade-bg {
+            background-color: #070913;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(79, 70, 229, 0.18) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.15) 0%, transparent 45%),
+                linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        /* Tipografi Fluida Adaptif Berbagai Resolusi & Iframe */
+        .hero-title {
+            font-size: clamp(2.5rem, 8.5vw, 4.75rem);
+            line-height: 0.96;
+        }
+
+        .target-letter-fluid {
+            font-size: clamp(1.55rem, 4.2vw, 2.35rem);
+            line-height: 1;
+        }
+
+        .result-title-fluid {
+            font-size: clamp(1.5rem, 5vw, 2.1rem);
+            line-height: 1.1;
+        }
+
+        /* Panel Kaca Gelap */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.74);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        /* Scrollbar Ramping Khusus Area Riwayat Kata & Layar Pendek */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(34, 211, 238, 0.6);
+        }
+
+        /* Tombol 3D Arcade */
+        .btn-arcade {
+            box-shadow: 0 5px 0 #312e81, 0 10px 25px rgba(79, 70, 229, 0.45);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+        .btn-arcade:hover {
+            filter: brightness(1.08);
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #312e81, 0 4px 12px rgba(79, 70, 229, 0.35);
+        }
+
+        /* Penyesuaian ekstra untuk layar pendek (landscape HP atau embed iframe kecil) */
+        @media (max-height: 640px) {
+            #chainHistory {
+                min-height: 76px !important;
+                max-height: 175px;
+            }
+            #screenGame {
+                gap: 0.45rem !important;
+            }
+        }
+
+
+        /* ===== RESPONSIVE PATCH: HP, TABLET, LAPTOP, DESKTOP ===== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+            overflow-x: auto;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            min-width: 0;
+            min-height: 100vh;
+            min-height: 100svh;
+            min-height: 100dvh;
+            overflow-x: auto;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+
+        main {
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            flex: 1 0 auto;
+            justify-content: flex-start !important;
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+
+        #screenStart,
+        #screenSetup,
+        #screenGameOver {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        #screenSetup,
+        #screenGameOver {
+            max-height: none;
+        }
+
+        #screenSetup > .glass-card,
+        #screenGameOver > .glass-card {
+            max-height: min(88dvh, 900px);
+            overscroll-behavior: contain;
+        }
+
+        #screenGame {
+            width: 100%;
+            min-width: 0;
+            min-height: min(620px, calc(100dvh - 5rem));
+            flex: 1 0 auto;
+            justify-content: flex-start;
+        }
+
+        #chainHistory {
+            min-height: 120px;
+            max-height: min(38dvh, 360px);
+            overscroll-behavior: contain;
+            overflow-wrap: anywhere;
+        }
+
+        #wordInput {
+            min-width: 0;
+            font-size: max(16px, 1rem);
+        }
+
+        button, input {
+            touch-action: manipulation;
+        }
+
+        img, canvas, svg {
+            max-width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            main {
+                max-width: 1100px;
+                padding-left: 1.5rem;
+                padding-right: 1.5rem;
+                padding-top: 1.25rem;
+                padding-bottom: 1.5rem;
+            }
+
+            #screenGame {
+                min-height: min(720px, calc(100dvh - 5.5rem));
+                gap: 1rem;
+            }
+
+            #chainHistory {
+                max-height: min(42dvh, 440px);
+            }
+        }
+
+        @media (max-width: 480px) {
+            header {
+                padding-left: max(0.5rem, env(safe-area-inset-left));
+                padding-right: max(0.5rem, env(safe-area-inset-right));
+            }
+
+            main {
+                padding-left: 0.5rem;
+                padding-right: 0.5rem;
+                padding-top: 0.6rem;
+            }
+
+            #screenGame {
+                min-height: 0;
+                gap: 0.65rem;
+            }
+
+            #chainHistory {
+                min-height: 110px;
+                max-height: 34dvh;
+                padding: 0.65rem;
+            }
+
+            #screenGame .glass-card {
+                min-width: 0;
+            }
+
+            #wordForm {
+                gap: 0.4rem;
+            }
+
+            #wordForm button[type="submit"] {
+                padding-left: 0.7rem;
+                padding-right: 0.7rem;
+                white-space: nowrap;
+            }
+
+            .hero-title {
+                font-size: clamp(2.35rem, 13vw, 3.6rem);
+            }
+        }
+
+        /* HP kecil / layar landscape: konten boleh digeser, tidak dipotong */
+        @media (max-height: 700px) {
+            main {
+                justify-content: flex-start !important;
+            }
+
+            #screenGame {
+                min-height: 0;
+                flex: 0 0 auto;
+                padding-bottom: 0.5rem;
+            }
+
+            #chainHistory {
+                min-height: 90px;
+                max-height: 30dvh;
+            }
+
+            #screenSetup > .glass-card,
+            #screenGameOver > .glass-card {
+                max-height: none;
+            }
+        }
+
+        /* Lebar sangat kecil: cegah elemen saling bertumpuk */
+        @media (max-width: 350px) {
+            #screenGame .grid.grid-cols-2 {
+                gap: 0.35rem;
+            }
+
+            #screenGame #cardP1,
+            #screenGame #cardP2 {
+                padding: 0.45rem;
+            }
+
+            #screenGame #cardP1 .w-8,
+            #screenGame #cardP2 .w-8 {
+                width: 1.65rem;
+                height: 1.65rem;
+            }
+
+            #screenGame #targetLetterBox {
+                width: 2.4rem;
+                height: 2.4rem;
+            }
+
+            #screenGame #btnHint {
+                padding: 0.4rem 0.5rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+
+
+        /* ===== FIX V2: PRIORITAS TIDAK ADA KONTEN TERPOTONG =====
+           Seluruh halaman menjadi area scroll utama. Elemen layar tidak
+           dipaksa mengisi tinggi viewport dan tidak membuat nested scroll. */
+        html, body {
+            width: 100% !important;
+            height: auto !important;
+            min-height: 100% !important;
+            overflow-x: auto !important;
+            overflow-y: auto !important;
+        }
+
+        body {
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+        }
+
+        body > header {
+            position: relative;
+            flex: 0 0 auto !important;
+        }
+
+        body > main {
+            display: flex !important;
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            max-width: 1100px !important;
+            height: auto !important;
+            min-height: 0 !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            overflow: visible !important;
+            justify-content: flex-start !important;
+            align-items: stretch !important;
+            padding-top: 1rem !important;
+            padding-bottom: max(2rem, env(safe-area-inset-bottom)) !important;
+        }
+
+        #screenStart,
+        #screenSetup,
+        #screenGame,
+        #screenGameOver {
+            position: relative !important;
+            top: auto !important;
+            right: auto !important;
+            bottom: auto !important;
+            left: auto !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            flex: 0 0 auto !important;
+            margin-top: 0.5rem !important;
+            margin-bottom: 1rem !important;
+            overflow: visible !important;
+        }
+
+        #screenSetup > .glass-card,
+        #screenGameOver > .glass-card {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+
+        #screenGame {
+            justify-content: flex-start !important;
+            gap: 0.85rem !important;
+        }
+
+        #chainHistory {
+            flex: 0 1 auto !important;
+            height: auto !important;
+            min-height: 100px !important;
+            max-height: 42vh !important;
+            max-height: 42dvh !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+
+        #wordForm,
+        #wordForm > * {
+            min-width: 0 !important;
+        }
+
+        #wordInput {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        /* Konten panjang dapat melebar dan halaman menyediakan geser kanan-kiri. */
+        main *, header * {
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+            body > main {
+                padding-left: 0.65rem !important;
+                padding-right: 0.65rem !important;
+            }
+            #screenStart {
+                padding-top: 1rem !important;
+                padding-bottom: 1.5rem !important;
+            }
+            #screenGame {
+                gap: 0.7rem !important;
+            }
+            #chainHistory {
+                max-height: 38dvh !important;
+            }
+            #screenSetup > .glass-card,
+            #screenGameOver > .glass-card {
+                padding: 1rem !important;
+            }
+        }
+
+        @media (max-height: 520px) {
+            body > main {
+                padding-top: 0.5rem !important;
+            }
+            #chainHistory {
+                max-height: 26dvh !important;
+                min-height: 75px !important;
+            }
+        }
+
+    
+
+        /* ===== RESPONSIVE FINAL OVERRIDE: HP, TABLET, LAPTOP, DESKTOP ===== */
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        header {
+            width: 100%;
+            max-width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        body > main {
+            width: 100%;
+            max-width: 1100px;
+            min-width: 0;
+            height: auto;
+            min-height: 0;
+            flex: 0 0 auto;
+            margin-inline: auto;
+            padding: clamp(.65rem, 2vw, 1.5rem);
+            overflow: visible;
+        }
+
+        #screenStart,
+        #screenSetup,
+        #screenGame,
+        #screenGameOver {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            height: auto;
+            min-height: 0;
+            max-height: none;
+            flex: 0 0 auto;
+            margin-inline: auto;
+            overflow: visible;
+        }
+
+        #screenStart {
+            padding-block: clamp(.75rem, 3vh, 2rem);
+            gap: clamp(.8rem, 2.5vh, 1.5rem);
+        }
+
+        #screenSetup,
+        #screenGameOver {
+            max-width: 680px;
+        }
+
+        #screenSetup > .glass-card,
+        #screenGameOver > .glass-card {
+            width: 100%;
+            max-width: 100%;
+            max-height: none;
+            overflow: visible;
+        }
+
+        #screenGame {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: clamp(.65rem, 1.8vh, 1rem);
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+
+        #screenGame > *,
+        #screenSetup > *,
+        #screenGameOver > * {
+            min-width: 0;
+        }
+
+        #chainHistory {
+            width: 100%;
+            min-width: 0;
+            min-height: 110px;
+            max-height: clamp(150px, 38dvh, 420px);
+            flex: 0 1 auto;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overflow-wrap: anywhere;
+        }
+
+        #wordForm {
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            gap: clamp(.35rem, 1.5vw, .75rem);
+        }
+
+        #wordForm > div {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        #wordInput {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            font-size: max(16px, 1rem);
+        }
+
+        #wordForm button[type="submit"] {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
+        #screenGame .grid,
+        #screenSetup .grid,
+        #screenGameOver .grid {
+            min-width: 0;
+        }
+
+        #screenGame .glass-card,
+        #screenSetup .glass-card,
+        #screenGameOver .glass-card {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        img, canvas, svg, video {
+            max-width: 100%;
+        }
+
+        button, input {
+            max-width: 100%;
+            touch-action: manipulation;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding-left: max(.5rem, env(safe-area-inset-left));
+                padding-right: max(.5rem, env(safe-area-inset-right));
+            }
+
+            body > main {
+                padding-left: max(.55rem, env(safe-area-inset-left));
+                padding-right: max(.55rem, env(safe-area-inset-right));
+                padding-top: .65rem;
+            }
+
+            #screenStart {
+                padding-top: .75rem;
+            }
+
+            #screenSetup > .glass-card,
+            #screenGameOver > .glass-card {
+                padding: clamp(.8rem, 3.5vw, 1.15rem);
+                border-radius: 1.25rem;
+            }
+
+            #screenGame {
+                gap: .65rem;
+            }
+
+            #chainHistory {
+                min-height: 100px;
+                max-height: 34dvh;
+                padding: .65rem;
+            }
+
+            #screenGame #cardP1,
+            #screenGame #cardP2 {
+                padding: clamp(.4rem, 2vw, .65rem);
+            }
+
+            #screenGame .grid.grid-cols-2 {
+                gap: .45rem;
+            }
+
+            #screenGame #wordForm button[type="submit"] {
+                padding-left: .75rem;
+                padding-right: .75rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            #screenGame .grid.grid-cols-2 {
+                gap: .35rem;
+            }
+
+            #screenGame #cardP1,
+            #screenGame #cardP2 {
+                padding: .4rem;
+            }
+
+            #screenGame #cardP1 .w-8,
+            #screenGame #cardP2 .w-8 {
+                width: 1.6rem;
+                height: 1.6rem;
+            }
+
+            #screenGame #targetLetterBox {
+                width: 2.45rem;
+                height: 2.45rem;
+            }
+
+            #screenGame #btnHint {
+                padding: .4rem .5rem;
+            }
+
+            #wordForm button[type="submit"] {
+                padding-inline: .6rem;
+                font-size: .68rem;
+            }
+        }
+
+        /* Landscape HP dan layar pendek: seluruh halaman tetap bisa digulir. */
+        @media (max-height: 520px) {
+            body > main {
+                padding-top: .5rem;
+            }
+
+            #screenGame {
+                min-height: 0;
+            }
+
+            #chainHistory {
+                min-height: 85px;
+                max-height: 28dvh;
+            }
+
+            #screenStart {
+                padding-block: .5rem 1rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            body > main {
+                padding: 1.25rem 1.5rem 2rem;
+            }
+
+            #screenGame {
+                gap: 1rem;
+            }
+
+            #chainHistory {
+                max-height: min(42dvh, 460px);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            body > main {
+                max-width: 1180px;
+            }
+        }
+
+    </style>
+</head>
+<body class="arcade-bg text-slate-100 min-h-screen min-h-[100dvh] flex flex-col font-sans relative">
+
+    <!-- Kanvas Efek Partikel Konfeti & Kilauan -->
+    <canvas id="particleCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- ==================== HEADER BAR ATAS ==================== -->
+    <header class="w-full min-h-[3.5rem] px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md shrink-0 z-30">
+        <button type="button" onclick="handleHomeButton()" class="flex items-center gap-2 text-left group cursor-pointer min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center text-sm group-hover:border-cyan-300 transition shrink-0">🔤</span>
+            <span class="font-display font-extrabold text-xs sm:text-sm tracking-wide text-slate-200 group-hover:text-cyan-300 transition truncate">SAMBUNG KATA</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div class="px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-amber-300">
+                <span>🏆</span>
+                <span id="headerHighScore" class="font-mono">0</span>
+            </div>
+
+            <button type="button" id="btnQuickRestart" onclick="restartCurrentMatch()" title="Mulai Ulang" class="hidden p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-cyan-300 text-xs font-bold transition cursor-pointer">
+                🔄
+            </button>
+
+            <button type="button" id="btnAudioToggle" onclick="toggleAudio()" title="Suara" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-cyan-300 text-xs font-bold transition cursor-pointer">
+                <span id="iconSoundOn">🔊</span>
+                <span id="iconSoundOff" class="hidden">🔇</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN VIEWPORT CONTAINER ==================== -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex flex-col justify-center min-h-0 relative z-10">
+
+        <!-- ==================== LAYAR 1: START SCREEN (TOMBOL PLAY UTAMA) ==================== -->
+        <section id="screenStart" class="flex flex-col items-center justify-center text-center space-y-4 sm:space-y-6 py-2 animate-pop-in">
+            <!-- Badge Kamus -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-xs font-bold tracking-wider uppercase">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                <span>Kamus Indonesia Aktif (<span id="dictBadgeCount">1.600+</span> Kata)</span>
+            </div>
+
+            <!-- Judul Utama Arcade -->
+            <div class="space-y-2 animate-float">
+                <h1 class="hero-title font-display font-black tracking-tight">
+                    <span class="bg-gradient-to-b from-white via-slate-100 to-slate-400 bg-clip-text text-transparent drop-shadow-[0_4px_20px_rgba(34,211,238,0.25)]">SAMBUNG</span>
+                    <br>
+                    <span class="bg-gradient-to-r from-cyan-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent drop-shadow-[0_4px_25px_rgba(168,85,247,0.35)]">KATA</span>
+                </h1>
+                <p class="text-slate-400 text-xs sm:text-sm max-w-md mx-auto pt-1 px-2">
+                    Rangkai kata dari huruf terakhir lawanmu sebelum waktu habis!
+                </p>
+            </div>
+
+            <!-- Contoh Visual Rantai Kata Neon -->
+            <div class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap px-1">
+                <div class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl glass-card font-mono font-extrabold text-xs sm:text-base tracking-widest">
+                    NAG<span class="text-cyan-400 underline decoration-2 underline-offset-4">A</span>
+                </div>
+                <span class="text-indigo-400 font-bold text-xs sm:text-sm">➔</span>
+                <div class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl glass-card font-mono font-extrabold text-xs sm:text-base tracking-widest">
+                    <span class="text-cyan-400">A</span>PI<span class="text-amber-400 underline decoration-2 underline-offset-4">K</span>
+                </div>
+                <span class="text-indigo-400 font-bold text-xs sm:text-sm">➔</span>
+                <div class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl glass-card font-mono font-extrabold text-xs sm:text-base tracking-widest">
+                    <span class="text-amber-400">K</span>IL<span class="text-purple-400 underline decoration-2 underline-offset-4">O</span>
+                </div>
+                <span class="text-indigo-400 font-bold text-xs sm:text-sm">➔</span>
+                <div class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl glass-card font-mono font-extrabold text-xs sm:text-base tracking-widest">
+                    <span class="text-purple-400">O</span>TAK
+                </div>
+            </div>
+
+            <!-- Tombol PLAY Besar -->
+            <div class="pt-1 sm:pt-2 w-full max-w-xs px-2">
+                <button type="button" onclick="goToSetupScreen()" class="btn-arcade w-full py-3.5 sm:py-4 px-8 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 text-white font-display font-black text-xl sm:text-2xl tracking-wider flex items-center justify-center gap-3 cursor-pointer">
+                    <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <span>PLAY</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== LAYAR 2: PILIH MODE & TINGKAT KESULITAN ==================== -->
+        <section id="screenSetup" class="hidden w-full max-w-xl mx-auto my-auto py-1 animate-pop-in">
+            <div class="glass-card rounded-3xl p-4 sm:p-6 shadow-2xl space-y-3.5 sm:space-y-5 max-h-[88dvh] overflow-y-auto custom-scroll">
+                
+                <!-- Header Setup -->
+                <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div class="min-w-0">
+                        <h2 class="font-display font-extrabold text-base sm:text-xl text-white truncate">Pilih Mode Pertandingan</h2>
+                        <p class="text-[11px] sm:text-xs text-slate-400">Atur lawan dan batas waktu berpikir setiap giliran</p>
+                    </div>
+                    <button type="button" onclick="showScreen('start')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition shrink-0 cursor-pointer">
+                        ← Kembali
+                    </button>
+                </div>
+
+                <!-- Pilihan Mode Lawan: vs BOT vs ORANG LAIN -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                    <button type="button" id="btnOpponentBot" onclick="selectOpponent('bot')" class="p-3 sm:p-3.5 rounded-2xl border-2 border-cyan-400 bg-cyan-500/15 text-left transition cursor-pointer relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xl sm:text-2xl">🤖</span>
+                            <span id="badgeOpponentBot" class="px-2 py-0.5 rounded-md bg-cyan-400 text-slate-950 text-[10px] font-black uppercase">Aktif</span>
+                        </div>
+                        <div class="font-display font-extrabold text-sm sm:text-base text-white">vs BOT (AI)</div>
+                        <p class="text-[11px] text-slate-300 mt-0.5">Uji kemampuan melawan kecerdasan buatan</p>
+                    </button>
+
+                    <button type="button" id="btnOpponentHuman" onclick="selectOpponent('human')" class="p-3 sm:p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition cursor-pointer relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xl sm:text-2xl">👥</span>
+                            <span id="badgeOpponentHuman" class="hidden px-2 py-0.5 rounded-md bg-purple-400 text-slate-950 text-[10px] font-black uppercase">Aktif</span>
+                        </div>
+                        <div class="font-display font-extrabold text-sm sm:text-base text-slate-200">vs ORANG LAIN</div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Duel 2 Pemain bergantian di 1 layar</p>
+                    </button>
+                </div>
+
+                <!-- PANEL OPSI KHUSUS: vs BOT -->
+                <div id="panelSetupBot" class="space-y-2.5">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+                        Tingkat Kesulitan &amp; Waktu Jawab:
+                    </label>
+                    <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
+                        <!-- Gampang -->
+                        <button type="button" id="diffEasy" onclick="selectDifficulty('easy')" class="p-2.5 sm:p-3 rounded-2xl border-2 border-slate-800 bg-slate-900/50 hover:border-emerald-400/60 text-center transition cursor-pointer">
+                            <div class="text-xl sm:text-2xl mb-1">🐣</div>
+                            <div class="font-display font-extrabold text-xs sm:text-sm text-emerald-400">GAMPANG</div>
+                            <div class="mt-1 inline-block px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-mono text-[10px] sm:text-[11px] font-bold">⏱️ 20 Detik</div>
+                            <p class="text-[10px] text-slate-400 mt-1 hidden sm:block">Kata umum &amp; santai</p>
+                        </button>
+
+                        <!-- Sedang -->
+                        <button type="button" id="diffMedium" onclick="selectDifficulty('medium')" class="p-2.5 sm:p-3 rounded-2xl border-2 border-cyan-400 bg-cyan-500/15 text-center transition cursor-pointer">
+                            <div class="text-xl sm:text-2xl mb-1">🤖</div>
+                            <div class="font-display font-extrabold text-xs sm:text-sm text-cyan-300">SEDANG</div>
+                            <div class="mt-1 inline-block px-1.5 sm:px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 font-mono text-[10px] sm:text-[11px] font-bold">⏱️ 15 Detik</div>
+                            <p class="text-[10px] text-slate-300 mt-1 hidden sm:block">Kosakata luas</p>
+                        </button>
+
+                        <!-- Susah -->
+                        <button type="button" id="diffHard" onclick="selectDifficulty('hard')" class="p-2.5 sm:p-3 rounded-2xl border-2 border-slate-800 bg-slate-900/50 hover:border-rose-400/60 text-center transition cursor-pointer">
+                            <div class="text-xl sm:text-2xl mb-1">😈</div>
+                            <div class="font-display font-extrabold text-xs sm:text-sm text-rose-400">SUSAH</div>
+                            <div class="mt-1 inline-block px-1.5 sm:px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 font-mono text-[10px] sm:text-[11px] font-bold">⏱️ 10 Detik</div>
+                            <p class="text-[10px] text-slate-400 mt-1 hidden sm:block">Akhiran jebakan</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PANEL OPSI KHUSUS: vs ORANG LAIN (2 PEMAIN) -->
+                <div id="panelSetupHuman" class="hidden space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                        <div>
+                            <label class="text-[11px] font-bold uppercase text-cyan-300 block mb-1">Nama Pemain 1</label>
+                            <input type="text" id="inputP1Name" maxlength="12" value="Pemain 1" placeholder="Pemain 1" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-cyan-400 text-sm font-bold text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold uppercase text-purple-300 block mb-1">Nama Pemain 2</label>
+                            <input type="text" id="inputP2Name" maxlength="12" value="Pemain 2" placeholder="Pemain 2" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-purple-400 text-sm font-bold text-white outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold uppercase text-slate-400 block mb-1.5">Batas Waktu Per Giliran:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="pvpTime10" onclick="selectPvpTime(10)" class="py-2 rounded-xl border-2 border-slate-800 bg-slate-900/60 font-mono font-bold text-xs text-slate-300 hover:border-purple-400 transition cursor-pointer">⚡ 10 Detik</button>
+                            <button type="button" id="pvpTime15" onclick="selectPvpTime(15)" class="py-2 rounded-xl border-2 border-purple-400 bg-purple-500/15 font-mono font-bold text-xs text-purple-200 transition cursor-pointer">⏱️ 15 Detik</button>
+                            <button type="button" id="pvpTime20" onclick="selectPvpTime(20)" class="py-2 rounded-xl border-2 border-slate-800 bg-slate-900/60 font-mono font-bold text-xs text-slate-300 hover:border-purple-400 transition cursor-pointer">☕ 20 Detik</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aturan Singkat 3 Nyawa -->
+                <div class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-2.5 text-[11px] sm:text-xs text-slate-300">
+                    <span class="text-lg sm:text-xl shrink-0">❤️</span>
+                    <p>Masing-masing punya <strong class="text-white">3 Hati</strong>. Waktu habis atau salah menjawab <strong class="text-rose-400">3x berturut-turut</strong> mengurangi 1 hati!</p>
+                </div>
+
+                <!-- Tombol Mulai Pertandingan -->
+                <button type="button" onclick="startMatch()" class="btn-arcade w-full py-3 sm:py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 text-white font-display font-black text-sm sm:text-lg tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                    <span>MULAI PERTANDINGAN</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== LAYAR 3: ARENA PERTANDINGAN ==================== -->
+        <section id="screenGame" class="hidden w-full flex-1 flex flex-col justify-between gap-2 sm:gap-2.5 min-h-0">
+            
+            <!-- BARIS 1: KARTU PEMAIN 1 VS LAWAN (BOT / PEMAIN 2) -->
+            <div class="grid grid-cols-2 gap-2 sm:gap-2.5 shrink-0">
+                <!-- Kartu Pemain 1 -->
+                <div id="cardP1" class="glass-card rounded-2xl p-2 sm:p-3 border-2 border-cyan-400 transition-all duration-200 relative min-w-0">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-base sm:text-lg shrink-0">
+                                🧑‍🚀
+                            </div>
+                            <div class="min-w-0">
+                                <div id="nameP1Display" class="font-display font-extrabold text-xs sm:text-sm text-white truncate">Kamu</div>
+                                <div id="livesP1" class="text-[11px] sm:text-xs leading-none mt-0.5 tracking-tighter">❤️❤️❤️</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-[9px] font-bold uppercase text-slate-400 block">SKOR</span>
+                            <span id="scoreP1" class="font-mono font-extrabold text-xs sm:text-base text-cyan-300">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu Lawan (Bot AI / Pemain 2) -->
+                <div id="cardP2" class="glass-card rounded-2xl p-2 sm:p-3 border-2 border-transparent opacity-75 transition-all duration-200 relative min-w-0">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div id="avatarP2" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-base sm:text-lg shrink-0">
+                                🤖
+                            </div>
+                            <div class="min-w-0">
+                                <div id="nameP2Display" class="font-display font-extrabold text-xs sm:text-sm text-white truncate">Bot Sedang</div>
+                                <div id="livesP2" class="text-[11px] sm:text-xs leading-none mt-0.5 tracking-tighter">❤️❤️❤️</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-[9px] font-bold uppercase text-slate-400 block">SKOR</span>
+                            <span id="scoreP2" class="font-mono font-extrabold text-xs sm:text-base text-purple-300">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARIS 2: COUNTDOWN TIMER BAR & STATUS GILIRAN -->
+            <div class="glass-card rounded-2xl px-3 sm:px-3.5 py-2 sm:py-2.5 shrink-0 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs font-bold flex-wrap">
+                    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <span id="turnBadge" class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-[11px] font-extrabold truncate">
+                            Giliran Kamu
+                        </span>
+                        <!-- Badge Combo -->
+                        <span id="comboBadge" class="hidden px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-[10px] font-black shrink-0">
+                            🔥 2x STREAK
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-[11px] text-slate-400 hidden xs:inline">Sisa Waktu:</span>
+                        <span id="timerText" class="font-mono font-extrabold text-xs sm:text-sm text-cyan-300">15.0d</span>
+                    </div>
+                </div>
+                <!-- Progress Bar Timer -->
+                <div class="w-full h-2 sm:h-2.5 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                    <div id="timerBar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500 transition-all duration-100" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- BARIS 3: RIWAYAT RANTAI KATA (SCROLLABLE FLEKSIBEL) -->
+            <div id="chainHistory" class="flex-1 glass-card rounded-2xl p-2.5 sm:p-4 overflow-y-auto custom-scroll flex flex-col gap-2 min-h-[100px] sm:min-h-[120px]">
+                <!-- Gelembung kata akan muncul di sini -->
+            </div>
+
+            <!-- BARIS 4: HURUF TARGET BERSINAR & KOTAK INPUT -->
+            <div class="glass-card rounded-2xl p-2.5 sm:p-4 shrink-0 space-y-2 sm:space-y-2.5">
+                
+                <!-- Huruf Target & Tombol Bantuan -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <!-- Huruf Target Besar -->
+                        <div id="targetLetterBox" class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-purple-600 text-slate-950 flex items-center justify-center font-display font-black target-letter-fluid animate-glow-pulse shrink-0">
+                            ?
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-semibold text-slate-400 truncate">Sambung dari <span id="lastWordLabel" class="font-mono font-bold text-white uppercase">-</span></div>
+                            <div class="text-xs sm:text-sm font-extrabold text-cyan-300">
+                                Awali dengan huruf "<span id="targetLetterInline" class="underline">?</span>"
+                            </div>
+                            <div id="wrongAttemptDots" class="text-[10px] text-slate-400 mt-0.5">
+                                Kesempatan salah ronde ini: <span class="text-amber-300 font-bold">3x</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Bantuan (Hint - Khusus vs BOT) -->
+                    <button type="button" id="btnHint" onclick="useHint()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none shrink-0 cursor-pointer">
+                        <span>💡 Hint</span>
+                        <span id="hintCount" class="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black">2</span>
+                    </button>
+                </div>
+
+                <!-- Banner Feedback / Error / Hint -->
+                <div id="feedbackBox" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
+                    <span id="feedbackMessage">Pesan</span>
+                </div>
+
+                <!-- Form Input Kata -->
+                <form id="wordForm" onsubmit="handleWordSubmit(event)" class="flex items-center gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <input 
+                            type="text" 
+                            id="wordInput" 
+                            autocomplete="off" 
+                            autocorrect="off" 
+                            autocapitalize="characters" 
+                            spellcheck="false"
+                            placeholder="Ketik kata di sini..." 
+                            class="w-full pl-3 sm:pl-3.5 pr-9 py-2.5 sm:py-3.5 rounded-xl bg-slate-950/90 border-2 border-slate-700 focus:border-cyan-400 font-mono font-extrabold text-sm sm:text-lg text-white uppercase tracking-widest outline-none transition"
+                        >
+                        <span id="charCount" class="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">0</span>
+                    </div>
+                    <button type="submit" id="btnSubmit" class="px-4 sm:px-5 py-2.5 sm:py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-display font-extrabold text-xs sm:text-base shadow-lg shadow-cyan-500/20 transition cursor-pointer disabled:opacity-40 shrink-0">
+                        KIRIM ➔
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== LAYAR 4: GAME OVER / HASIL AKHIR ==================== -->
+        <section id="screenGameOver" class="hidden w-full max-w-lg mx-auto my-auto py-1 animate-pop-in">
+            <div class="glass-card rounded-3xl p-5 sm:p-7 text-center shadow-2xl space-y-4 sm:space-y-5 max-h-[88dvh] overflow-y-auto custom-scroll">
+                
+                <!-- Ikon & Judul Kemenangan/Kekalahan -->
+                <div class="space-y-1.5">
+                    <div id="resultIcon" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-3xl sm:text-4xl animate-float">
+                        🏆
+                    </div>
+                    <h2 id="resultTitle" class="result-title-fluid font-display font-black text-white tracking-tight">
+                        KAMU MENANG!
+                    </h2>
+                    <p id="resultSubtitle" class="text-xs sm:text-sm text-slate-300 max-w-sm mx-auto">
+                        Lawan kehabisan nyawa! Kosakatamu luar biasa.
+                    </p>
+                </div>
+
+                <!-- Banner Rekor Baru -->
+                <div id="newRecordBadge" class="hidden py-2 px-4 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">
+                    ⭐ REKOR SKOR TERTINGGI BARU! ⭐
+                </div>
+
+                <!-- Statistik Pertandingan -->
+                <div class="grid grid-cols-2 gap-2 sm:gap-2.5 text-left">
+                    <div class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-slate-800 min-w-0">
+                        <span id="statLabelScore1" class="text-[10px] font-bold uppercase text-slate-400 block truncate">Skor Kamu</span>
+                        <span id="statValueScore1" class="font-mono font-extrabold text-lg sm:text-xl text-cyan-300">0</span>
+                    </div>
+                    <div class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-slate-800 min-w-0">
+                        <span id="statLabelScore2" class="text-[10px] font-bold uppercase text-slate-400 block truncate">Skor Lawan</span>
+                        <span id="statValueScore2" class="font-mono font-extrabold text-lg sm:text-xl text-purple-300">0</span>
+                    </div>
+                    <div class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-slate-800 min-w-0">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Kata Dirangkai</span>
+                        <span id="statTotalWords" class="font-mono font-extrabold text-base sm:text-lg text-emerald-400">0 Kata</span>
+                    </div>
+                    <div class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-slate-800 min-w-0">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Kata Terpanjang</span>
+                        <span id="statLongestWord" class="font-mono font-extrabold text-sm sm:text-base text-amber-300 uppercase truncate block">-</span>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Akhir -->
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    <button type="button" onclick="startMatch()" class="btn-arcade flex-1 py-3 sm:py-3.5 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 text-white font-display font-black text-sm sm:text-base tracking-wide cursor-pointer">
+                        🔄 MAIN LAGI
+                    </button>
+                    <button type="button" onclick="goToSetupScreen()" class="py-3 sm:py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-display font-extrabold text-sm sm:text-base transition cursor-pointer">
+                        ⚙️ GANTI MODE
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL KONFIRMASI KELUAR PERTANDINGAN ==================== -->
+    <div id="exitModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl p-6 max-w-xs w-full text-center space-y-4 animate-pop-in">
+            <div class="text-3xl">⚠️</div>
+            <h3 class="font-display font-extrabold text-lg text-white">Keluar dari Pertandingan?</h3>
+            <p class="text-xs text-slate-400">Skor dan progres ronde saat ini tidak akan disimpan.</p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeExitModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Batal</button>
+                <button type="button" onclick="confirmExit()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT GAME ENGINE, KAMUS & AUDIO ==================== -->
+    <script>
+        /**
+         * 1. DATABASE KAMUS KATA DASAR BAHASA INDONESIA (A - Z)
+         * Mencakup ribuan kosakata populer yang terindeks berdasarkan huruf awal.
+         */
+        const RAW_WORDS = `
+            ABADI ABANG ABDI ABJAD ABSEN ABU ACARA ACAR ACUH ADA ADAB ADAT ADEGAN ADEM ADIK ADIL ADONAN ADU ADVOKAT AGAMA AGAR AGEN AGUNG AHLI AIB AIR AJAIB AJAK AJANG AJAR AJUDAN AKAL AKAR AKHIR AKIBAT AKRAB AKSARA AKSI AKTIF AKTOR AKTUAL AKU AKUR ALAM ALAMAT ALANG ALAS ALAT ALBUM ALERGI ALGOJO ALIH ALIM ALIR ALIS ALKALI ALKITAB ALMANAK ALPA ALU ALUN ALUR AMAL AMAN AMANAT AMARAH AMAT AMBANG AMBIL AMBISIUS AMBLAS AMBRUK AMBULANS AMIS AMPAS AMPUH AMPUN AMUK ANAK ANALISIS ANCAM ANDA ANDAI ANDAL ANEH ANEKA ANGAN ANGGAP ANGGAR ANGGOTA ANGGREK ANGGUK ANGGUN ANGGUR ANGIN ANGKA ANGKASA ANGKAT ANGKER ANGKLUNG ANGKUT ANJING ANJUR ANOMALI ANTAR ANTENA ANTERO ANTI ANTIK ANTING ANTRE ANUGERAH ANYAM ANYIR APA APABILA APALAGI APARAT APEL API APOTEK APUNG ARAH ARAK ARANG ARCA AREA ARENA ARI ARIF ARLOJI ARMADA AROMA ARSIP ARTIS ARUS ARWAH ASAH ASAL ASAM ASAP ASAS ASESMEN ASING ASISTEN ASLI ASMARA ASPEK ASPIRASI ASRAMA ASRI ASTAGA ASUH ASUMSI ASURANSI ATAP ATAS ATAU ATLET ATMOSFER ATOM ATUR AULA AURA AURAT AUS AWAL AWAM AWAN AWAS AWET AYAH AYAK AYAM AYAT AYUN AZAB AZAN
+            BAB BABAK BABAT BABI BABU BACA BACOK BADAI BADAK BADAN BADUT BAGAI BAGAN BAGI BAGUS BAHAGIA BAHAN BAHANA BAHAS BAHASA BAHAYA BAHKAN BAHTERA BAHU BAIK BAJA BAJAK BAJING BAJU BAK BAKAL BAKAR BAKAT BAKAU BAKI BAKMI BAKSO BAKTI BAKU BALAI BALAP BALAS BALIK BALING BALITA BALOK BALON BALUT BAMBU BANCAR BANDAR BANDEL BANDENG BANDING BANDIT BANDUL BANGAU BANGGA BANGKAI BANGKIT BANGKU BANGSA BANGSAT BANGUN BANJIR BANTAH BANTAI BANTAL BANTENG BANTING BANTU BANYAK BAPAK BARA BARANG BARAT BARENG BARING BARIS BARU BASAH BASI BASIS BASKOM BASMI BATAL BATANG BATAS BATERAI BATIK BATIN BATU BATUK BAU BAUR BAWA BAWAH BAWANG BAWEL BAYAM BAYANG BAYAR BAYI BAZAR BEBAL BEBAN BEBAS BEBEK BEBERAPA BECAK BECEK BEDA BEDAH BEDAK BEDIL BEDUG BEGAWAN BEGINI BEGITU BEGO BEJANA BEKAL BEKAS BEKU BELA BELAH BELAJAR BELAKANG BELALAI BELALANG BELANDA BELANG BELANJA BELANTARA BELAS BELATI BELENGGU BELERANG BELI BELIA BELIAU BELIMBING BELING BELIT BELOK BELUKAR BELUM BELUT BENAH BENAK BENALU BENAM BENANG BENAR BENCANA BENCI BENDA BENDERA BENDUNG BENGIS BENGKAK BENGKEL BENGKOK BENGONG BENIH BENING BENTAK BENTANG BENTENG BENTROK BENTUK BENUA BERANI BERANTAKAN BERAPA BERAS BERAT BERES BERI BERITA BERKAH BERKAS BERKAT BERLIAN BERSIH BERSIN BERTAPA BERUANG BESAR BESI BESOK BESUK BETA BETAH BETAPA BETINA BETIS BETON BIADAB BIAK BIAR BIASA BIAWAK BIBIR BIBIT BICARA BIDADARI BIDAN BIDANG BIDIK BIJAK BIJI BIKIN BILAH BILANG BILAS BILIK BIMBANG BIMBING BINA BINARAGA BINASA BINATANG BINCANG BINGKAI BINGUNG BINTANG BINTIK BIOLA BIRAHI BIRU BISA BISIK BISING BISNIS BISU BISUL BLANGKO BLOKIR BOBOT BOCAH BOCOR BODOH BOHONG BOLA BOLEH BOLOS BOM BONCENG BONEKA BONGKAR BONUS BORONG BOROS BOSAN BOTAK BOTOL BRANKAS BROKOLI BROSUR BUAH BUAI BUAL BUANA BUANG BUAS BUAT BUAYA BUBAR BUBUK BUBUR BUDAK BUDAYA BUDI BUIH BUJANG BUJUK BUKA BUKAN BUKIT BUKTI BUKU BULAN BULAT BULIR BULU BULUH BUMBU BUMI BUNCIS BUNDAR BUNGA BUNGKUS BUNGSU BUNUH BUNYI BUPATI BURAM BURU BURUH BURUK BURUNG BUSA BUSUK BUSUR BUTA BUTIR BUTUH BUYAR
+            CABAI CABANG CABIK CABUT CACAT CACING CADANG CADAR CAGAR CAHAYA CAIR CAKAP CAKAR CAKRA CAKRAWALA CALO CALON CAMAR CAMAT CAMBUK CAMPUR CANDI CANDU CANGGIH CANGKIR CANGKUL CANTIK CANTUM CAPAI CAPEK CAPUNG CARA CARI CATAT CATUR CAWAN CEBOK CEBONG CECAK CEDERA CEGAH CEGUK CEKAK CEKAM CEKAT CEKIK CEKUNG CELA CELAH CELAKA CELANA CELENG CELUP CEMARA CEMAS CEMBURU CEMERLANG CEMETI CEMILAN CEMOH CEMOOH CEMPALA CEMPEDAK CEMPLUNG CENDANA CENDEKIA CENDOL CENGENG CENGKEH CENGKERAM CENTANG CENTONG CEPAT CEPLOK CERAH CERAI CERAMAH CERDAS CERDIK CEREWET CERIA CERITA CERMAT CERMIN CEROBOH CEROBONG CERPEN CETAK CETEK CICAK CICIL CIDUK CIPTA CIRI CITRA COBA COBEK COCOK COKELAT COLEK COLOK COMEL CONGKLAK CONTOH COPOT CORAK CORET CUACA CUBIT CUCI CUKAI CUKUP CUKUR CULIK CUMA CUMAN CUMI CUNGKIL CURAH CURAM CURANG CURI CURIGA CUTI
+            DADA DADAR DADU DAERAH DAFTAR DAGANG DAGING DAGU DAHAGA DAHAK DAHAN DAHI DAHULU DAHSYAT DAKWAH DALAM DALANG DALIH DAMAI DAMAR DAMPAK DAMPAR DAMPING DANAU DANDAN DANGKAL DANSA DAPAT DAPUR DARA DARAH DARAT DARI DARMA DARURAT DASAR DASI DATANG DATAR DAUN DAUR DAYA DAYUNG DEBAR DEBAT DEBU DEDAK DEDIKASI DEFINISI DEKADE DEKAP DEKAT DELAPAN DELIMA DEMAM DEMI DEMOKRASI DENAH DENDA DENDAM DENGAN DENGAR DENGKI DENGKUR DENYUT DEPAN DERAI DERAJAT DERAS DERET DERITA DERMA DERMAWAN DERU DESA DESAH DESAK DESAS DESING DESTINASI DETAK DETIK DEWA DEWAN DEWASA DIABETES DIAGNOSIS DIALOG DIAM DIAN DIDIK DIET DIGITAL DIKTE DILEMA DIMANA DINAMIS DINAS DINDING DINGIN DINI DIPLOMA DIRI DIRGAHAYU DISIPLIN DISKON DISKUSI DISTRIK DOA DOBRAK DOKTER DOKUMEN DOLAR DOMBA DOMISILI DOMPET DONASI DONAT DONGENG DONOR DORONG DOSA DOSEN DRAMA DRASTIS DUA DUDUK DUGA DUIT DUKA DUKUN DUKUNG DULANG DULU DUNIA DUPA DURI DURIAN DUSTA DUSUN DUTA DUYUNG
+            ECER EDAR EDISI EDUKASI EFEK EFEKTIF EGOIS EJA EKOR EKOSISTEM EKSIS EKSKLUSIF EKSPEDISI EKSPERIMEN EKSPOR EKSPRES EKSTRA EKSTRAK ELAK ELANG ELEGAN ELEKTRIK ELEMEN ELOK ELUS EMAS EMBUN EMOSI EMPANG EMPAT EMPEDU EMPUK ENAK ENAM ENCER ENDAH ENDAP ENERGI ENGGAN ENGSEL ENTENG ERA ERAM ERAT EROPA ERTI ESA ESAI ESOK ESTETIKA ETIKA ETNIS EVALUASI EVOLUSI
+            FAEDAH FAJAR FAKIR FAKTA FAKTOR FAKULTAS FAMILI FANATIK FANTASI FARMASI FASE FASIH FASILITAS FATAL FATWA FAUNA FAVORIT FEBRUARI FENOMENA FERMENTASI FESTIVAL FIGUR FIKIR FIKSI FILM FILSAFAT FILTER FINAL FINANSIAL FIRASAT FIRMAN FISIK FISIKA FITNAH FITRAH FLORA FLU FLUKTUASI FOKUS FONDASI FORMAL FORMAT FORMULIR FORUM FOTO FRAGMEN FRAKSI FREKUENSI FRUSTASI FUNGSI FURNITUR
+            GABAH GABUNG GADAI GADING GADIS GADUH GAGAH GAGAK GAGAL GAGANG GAGAP GAGAS GAIB GAIRAH GAJAH GAJI GALAK GALANG GALAU GALERI GALI GALON GALUR GAMANG GAMBAR GAMBLANG GAMELAN GAMPANG GANAS GANDA GANDENG GANDUM GANGGU GANJAL GANJIL GANTENG GANTI GANTUNG GAPAI GARAM GARANSI GARAP GARIS GARPU GARUDA GARUK GASAK GASING GATAL GAUL GAUN GAWAI GAWANG GAYA GAYUNG GEBUK GEDUNG GEGABAH GEGER GEJALA GELADAK GELAGAPAN GELAK GELANG GELANGGANG GELAP GELAR GELAS GELEDEK GELEGAR GELEMBUNG GELENG GELI GELIAT GELINCIR GELISAH GELOMBANG GELORA GEMA GEMAR GEMAS GEMBALA GEMBIRA GEMBOK GEMBUNG GEMERLAP GEMETAR GEMILANG GEMPA GEMPUR GEMUK GEMURUH GENANG GENCAR GENDANG GENDERANG GENDONG GENDUT GENERASI GENGGAM GENGSI GENIT GENTAR GENTENG GENTING GEPENG GERAH GERAI GERAK GERAM GERBANG GEREJA GERGAJI GERHANA GERIGI GERILYA GERIMIS GEROBAK GEROMBOLAN GERSANG GERTAK GERUTU GESEK GESER GESIT GETAH GETAR GETIR GIAT GIGI GIGIH GIGIT GILA GILAS GILIR GINJAL GIRANG GITAR GIZI GLOBAL GLUKOSA GOA GOBA GOCEK GODA GODOK GOGOS GOLAK GOLEK GOLOK GOLONG GONCANG GONDOK GONDOL GONDONG GONG GONI GORES GORENG GOSIP GOSOK GOTONG GOYAH GOYANG GRAFIK GRAM GRATIS GRAVITASI GUDANG GUGAT GUGUP GUGUR GULA GULAI GULAT GULING GULUNG GUMAM GUMPAL GUNA GUNCANG GUNDUL GUNUNG GURAME GURAU GURIH GURITA GURU GURUN GUSAR GUSI GUSUR GUYUR
+            HABIS HABLUR HADANG HADAP HADIAH HADIR HAFAL HAJAT HAK HAKIKAT HAKIM HALAL HALAMAN HALANG HALAU HALILINTAR HALIMUN HALO HALUAN HALUS HAMA HAMBA HAMBAT HAMBUR HAMIL HAMPA HAMPAR HAMPIR HANCUR HANDAL HANDUK HANGAT HANGUS HANTAM HANTAR HANTU HANYA HANYUT HAPUS HARAM HARAP HARGA HARI HARIMAU HARMONI HARTA HARUM HARUS HASIL HASRAT HASTA HASUT HATI HAUS HAWA HAYAT HAYATI HEBAT HEBOH HELAI HELIKOPTER HEMAT HEMBUS HENDAK HENING HENTI HERAN HERBAL HEWAN HIAS HIBAH HIBUR HIDANG HIDUNG HIDUP HIJAU HIKAYAT HIKMAH HILANG HILIR HINA HINDAR HINGGA HINGGAP HIRAU HIRUP HISAP HITAM HITUNG HOBI HORMAT HOROR HOTEL HUBUNG HUJAN HUJAT HUKUM HULU HUMANIS HUMOR HUNI HUNUS HURUF HUTAN HUTANG
+            IBA IBADAH IBARAT IBU IDE IDEAL IDENTIK IDOLA IGA IJABAH IJAZAH IKAN IKAT IKHLAS IKLAN IKLIM IKUT ILAHI ILHAM ILMU ILUSI IMAJINASI IMAM IMAN IMBAL IMBANG IMBAS IMBAU IMPI IMPLIKASI IMPOR INAP INDAH INDEKS INDERA INDIKASI INDIVIDU INDUK INDUSTRI INFEKSI INFO INFUS INGAT INGIN INGKAR INISIAL INJAK INJIL INKUBATOR INOVASI INSAN INSYAF INTAI INTAN INTEGRITAS INTELIJEN INTENS INTI INTIP INTRIK INTRO INYEKSI IPAR IRAMA IRI IRIGASI IRING IRIT ISAP ISENG ISI ISLAM ISOLASI ISTANA ISTILAH ISTIMEWA ISTIRAHAT ISU ISYARAT ITIK IZIN
+            JABAT JADI JADWAL JAGA JAGAL JAGO JAGUNG JAHAT JAHE JAHIT JAJA JAJAK JAJAN JAJAR JAKA JAKET JAKSA JALA JALAN JALANG JALAR JALIN JALUR JAMAH JAMAK JAMAN JAMBANGAN JEMBATAN JAMBU JAMIN JAMUR JANDA JANGGAL JANGGUT JANGKA JANGKAU JANGKRIK JANJI JANTAN JANTUNG JANUARI JARAK JARANG JARI JARING JARUM JASA JASAD JASMANI JATI JATUH JAUH JAWAB JAYA JEBOL JEBAKAN JEDA JEJAK JEJAL JEJER JELAJAH JELAS JELATA JELEK JELITA JELMA JEMPOL JEMPUT JEMUR JENAKA JENAZAH JENDELA JENDERAL JENGGOT JENGKEL JENGUK JENIS JENIUS JENUH JEPIT JERAMI JERAPAH JERAT JERAWAT JERIH JERINGAU JERNIH JERUK JERUMUS JIJIK JIKA JILAT JILID JIMAT JINAK JINGGA JIPLAK JIWA JODOH JOGET JOROK JUAL JUANG JUARA JUDI JUDUL JUGA JUJUR JULUK JULUR JUMAT JUMBO JUMLAH JUMPA JUNGKIR JUNJUNG JURANG JURI JURNAL JURUS JURUSAN JUTA
+            KABAR KABEL KABINET KABUL KABUR KABUT KACA KACANG KACAU KADAL KADANG KADAR KADO KAFAN KAFE KAGET KAGUM KAIDAH KAIL KAIN KAISAR KAIT KAJI KAKAK KAKAP KAKEK KAKI KAKU KALAH KALAJENGKING KALANG KALAU KALBU KALDU KALENDER KALENG KALIAN KALIBRASI KALIMAT KALIS KALKULATOR KALUNG KAMAR KAMBING KAMERA KAMI KAMIS KAMPANYE KAMPUNG KAMPUS KAMU KAMUS KANAN KANCIL KANDANG KANDAS KANDUNG KANGEN KANGKUNG KANTONG KANTOR KANTUK KAPAK KAPAL KAPAN KAPAS KAPITAL KAPTEN KAPUK KAPUR KARAKTER KARAM KARANG KARAT KARATE KARENA KARET KARIER KARISMA KARPET KARTU KARUNG KARUNIA KARYA KARYAWAN KASAR KASET KASIH KASIR KASTA KASUR KATA KATAK KATALOG KATEGORI KATUP KAUM KAUS KAWAL KAWAN KAWAS KAWASAN KAWAT KAWIN KAYA KAYU KEBAL KEBAYA KEBETULAN KEBIJAKAN KEBUN KEBUT KECAM KECAMATAN KECAP KECEWA KECIL KECUALI KECUBUNG KECUP KEDAI KEDALAM KEDELAI KEDIP KEDOK KEDUA KEJAM KEJANG KEJAR KEJI KEJUT KEKAL KEKASIH KEKEH KEKERASAN KELABU KELADI KELAHI KELAK KELAKAR KELAM KELAMIN KELANA KELAPA KELAS KELELAWAR KELEMAHAN KELENJAR KELENGKENG KELERENG KELIARAN KELILING KELINCI KELIRU KELOMPOK KELOPAK KELUAR KELUARGA KELUH KELUPAS KEMAH KEMAMPUAN KEMARAU KEMARIN KEMAS KEMBALI KEMBANG KEMBAR KEMBUNG KEMEJA KEMENANGAN KEMILAU KEMPIS KEMUDI KEMUDIAN KEMUNGKINAN KENA KENAL KENANG KENAPA KENCAN KENCANG KENCING KENDALA KENDALI KENDARA KENDURI KENING KENTAL KENTANG KENTUT KENYAL KENYANG KENYATAAN KEONG KEPADA KEPAL KEPALA KEPALANG KEPENG KEPING KEPITING KEPOMPONG KEPUNG KERABAT KERAH KERAK KERAMAT KERAMIK KERAN KERANG KERANGKA KERANJANG KERAP KERAS KERATON KERBAU KERDIL KERETA KERIKIL KERING KERINGAT KERIPUT KERIS KERJA KERJASAMA KERLIP KEROK KERONCONG KEROPOS KERUCUT KERUDUNG KERUH KERUK KERUMUN KERUPUK KESAL KESAN KESATRIA KESEHATAN KESEMPATAN KESIMPULAN KESULITAN KETAM KETAN KETAPEL KETAT KETELA KETEMU KETIAK KETIKA KETIK KETIMUN KETOK KETUA KETUK KETUPAT KHABAR KHALAYAK KHAS KHASIAT KHATULISTIWA KHAWATIR KHAYAL KHIANAT KHIDMAT KHILAF KHUSUS KIAMAT KIAN KIAS KIBAR KIBLAT KICAU KIDAL KIJANG KIKIR KIKIS KILANG KILAP KILAS KILAT KILAU KILO KIMIA KINCIR KINI KIOS KIPAS KIRA KIRAB KIRI KIRIM KISAH KISMIS KITA KITAB KITAR KLAIM KLASIK KLENIK KLIEN KLIK KLINIK KLUB KOBAR KOCAK KOCOK KODE KODOK KOEFISIEN KOKI KOKOH KOLAM KOLEKSI KOLOM KOLONI KOMA KOMANDAN KOMBINASI KOMEDI KOMENTAR KOMERSIAL KOMIK KOMISI KOMITMEN KOMODO KOMPAK KOMPAS KOMPETISI KOMPLEKS KOMPLIT KOMPONEN KOMPOR KOMPOSISI KOMPUTER KOMUNIKASI KOMUNITAS KONDISI KONEKSI KONFLIK KONGRES KONKRIT KONON KONSEP KONSISTEN KONSULTASI KONSUMEN KONTAK KONTAN KONTEN KONTEKS KONTES KONTRAK KONTRIBUSI KONTROL KOORDINASI KOPER KOPERASI KOPI KORAN KORBAN KOREK KORESPONDENSI KORIDOR KORUPSI KOSAKATA KOSONG KOSTUM KOTA KOTAK KOTOR KOYAK KREASI KREATIF KREDIT KRIMINAL KRISIS KRISTAL KRITERIA KRITIK KRONIS KUAH KUALI KUALITAS KUANTITAS KUAS KUASA KUAT KUBAH KUBANG KUBIS KUBUR KUBUS KUCING KUCUR KUDA KUDIS KUDUNG KUE KUIL KUKUH KUKU KUKUS KULIAH KULIT KULKAS KUMAN KUMIS KUMPUL KUMUH KUMUR KUNCI KUNCUP KUNDANG KUNING KUNJUNG KUNO KUNTUM KUNYAH KUNYIT KUPAS KUPING KUPON KUPU KURA KURANG KURAS KURBAN KURIR KURMA KURSI KURUNG KURUS KUSAM KUSEN KUSIR KUSTA KUSUT KUTIP KUTU KUTUB KUTUK KUYUP
+            LABA LABIRIN LABORATORIUM LABU LABUH LACAK LACI LADA LADANG LAGA LAGI LAGU LAHAN LAHAP LAHAR LAHIR LAIN LAJU LAKON LAKSANA LAKU LALAI LALAT LALU LAMA LAMAR LAMBANG LAMBAT LAMBUNG LAMPAS LAMPAU LAMPIR LAMPU LANJUT LANCAR LANDAI LANDAK LANDAS LANGGAM LANGGANAN LANGGAR LANGGENG LANGIT LANGKA LANGKAH LANGSUNG LANGU LANTAI LANTANG LANTAR LANTAS LANTIK LANTUN LAPAK LAPANG LAPAR LAPIS LAPOR LAPUK LARANG LARAS LARI LARIS LARUT LASAK LATAR LATIH LAUK LAUT LAWAK LAWAN LAWAS LAYAK LAYAN LAYANG LAYAR LAYU LAZIM LEBAH LEBAR LEBARAN LEBAT LEBIH LEBUR LECET LEDAK LEGA LEGENDA LEGIT LEHER LEKANG LEKAS LEKAT LELAH LELAKI LELANG LELE LELEH LELUHUR LEMAH LEMAK LEMARI LEMAS LEMBAGA LEMBAH LEMBAP LEMBAR LEMBEK LEMBING LEMBU LEMBUT LEMPAR LENCANA LENDER LENDIR LENGAN LENGKAP LENGKET LENGKUNG LENGUH LENYAP LEPAS LERAI LERENG LESAT LESU LETAK LETIH LETUP LETUS LEVEL LEWAT LEZAT LIANG LIAR LIBAS LIBAT LIBUR LICIK LICIN LIDAH LIDI LIGA LIHAT LIKU LILIN LILIT LIMA LIMBAH LIMPAH LINCAH LINDUNG LINGKAR LINGKUP LINGLUNG LINTAH LINTANG LINTAS LIPAT LIPUT LIRIK LISAN LISTRIK LITER LITERASI LIUR LOBA LOBAK LOGAM LOGIKA LOGISTIK LOKAL LOKASI LOKET LOMBA LOMBOK LOMPAT LONCAT LONCENG LONGGAR LONJAK LONTAR LORONG LOTENG LOYAL LUANG LUAP LUAR LUAS LUBANG LUCU LUDAH LUHUR LUKA LUKIS LULUH LULUS LUMAT LUMAYAN LUMBA LUMPUH LUMPUR LUMUT LUNAK LUNAS LUNCUR LUPA LUPUT LURUS LUSA LUSIN LUSUH LUTUNG LUTUT
+            MAAF MABUK MACAM MACAN MACET MADU MAGANG MAGNET MAHA MAHAL MAHASISWA MAHIR MAHKOTA MAKHLUK MAIN MAJELIS MAJU MAKA MAKAM MAKAN MAKAR MAKIN MAKLUM MAKMUR MAKNA MAKSIMAL MAKSUD MALAIKAT MALAM MALANG MALAS MALING MALU MAMA MAMPU MANA MANFAAT MANGGA MANGGUL MANGKUK MANGSA MANIS MANJA MANJUR MANTAP MANTEL MANUSIA MAPAN MARAH MARAK MARGA MARGASATWA MARI MARTABAT MARTIL MASA MASAK MASALAH MASAM MASIH MASIN MASING MASJID MASKER MASSA MASUK MASYARAKAT MATA MATAHARI MATANG MATERI MATI MAU MAWAR MAYAT MAYORITAS MEGA MEGAH MEJA MEKAR MELAR MELATI MELESET MELIHAT MELINTAS MELON MELUAP MEMANG MEMAR MEMORI MENANG MENANGIS MENANTU MENDARAT MENDUNG MENGAPA MENGERTI MENIT MENTAH MENTAL MENTARI MENTEGA MENTERI MENTIMUN MENU MENURUT MERAH MERAK MERANA MERANGKAK MERATA MERAYAP MERCON MERDEKA MERDU MEREK MEREKA MERIAH MERIAM MERICA MERINDING MERPATI MERTUA MESIN MESKI MESRA MESTI METER METODE MEWAH MIKA MIKRO MIKROSKOP MILIK MILITER MIMBAR MIMPI MINAT MINGGU MINIM MINIMUM MINTA MINUM MINYAK MIRING MIRIP MISAL MISKIN MISTERI MITOS MOBIL MODAL MODEL MODERN MODUS MOGOK MOHON MOLEK MOMEN MONSTER MONYET MORAL MOTIF MOTIVASI MOTOR MUARA MUAT MUDA MUDAH MUDIK MUKA MUKIM MUKJIZAT MULA MULAI MULIA MULUS MULUT MUNCUL MUNDUR MUNGIL MUNGKIN MUNGKIR MUNTAH MURAH MURAM MURID MURKA MURNI MURUNG MUSANG MUSIBAH MUSIK MUSIM MUSNAH MUSTAHIL MUSUH MUSYAWARAH MUTIARA MUTLAK MUTU
+            NADA NADI NAFAS NAFKAH NAFSU NAGA NAHAS NAIK NAKAL NAKHODA NALURI NAMA NAMPAK NAMUN NANAH NANAS NANGKA NANTI NARASI NARIK NASABAH NASIB NASIHAT NASIONAL NASKAH NATAL NAUNG NEGARA NEGATIF NEGERI NEKAT NELAYAN NENEK NERACA NERAKA NETRAL NGAWUR NGERI NIAGA NIAT NIHIL NIKAH NIKMAT NILAI NIMBRUNG NINABOBO NISCAYA NISTA NODA NOL NOMOR NONA NORMA NORMAL NOTA NOVEL NUANSA NUKLIR NURANI NUSANTARA NYALA NYAMAN NYAMUK NYANYI NYARING NYARIS NYATA NYAWA NYENYAK NYERI NYIUR
+            OBAT OBENG OBJEK OBOR OBRAL OBROL OBSERVASI OKE OKNUM OLAH OLAHRAGA OLES OLOK OMBAK OMEL OMONG OMPONG OMZET ONDERDIL ONGKOS OPERA OPERASI OPINI OPTIK OPTIMAL ORANG ORBIT ORDER ORGAN ORGANISASI ORIENTASI ORISINIL ORKESTRA ORNAMEN OTAK OTENTIK OTOMATIS OTOT OVAL
+            PABRIK PACAR PACU PADA PADAM PADAN PADAT PADI PADU PAGAR PAGI PAHA PAHALA PAHAM PAHAT PAHIT PAHLAWAN PAJAK PAJANG PAKAI PAKAN PAKAR PAKET PAKSA PAKU PALA PALANG PALING PALSU PALU PAMAN PAMER PAMIT PAMOR PANAH PANAS PANCAR PANCING PANCUR PANDAI PANDANG PANDU PANEN PANGGANG PANGGIL PANGGUNG PANGKAL PANGKAS PANGKAT PANGKU PANGLIMA PANIK PANJANG PANJAT PANTAI PANTANG PANTAS PANTAU PANTI PANTUL PAPA PAPAN PARA PARAGRAF PARAH PARAS PARAU PARIT PARKIR PARU PARUH PASAL PASANG PASAR PASIF PASIR PASOK PASRAH PASTI PASUKAN PATAH PATOK PATRIOT PATUH PATUNG PAUS PAWAI PAYAH PAYUNG PECAH PECAT PECI PECUT PEDAGANG PEDAL PEDANG PEDAS PEDIH PEDOMAN PEDULI PEGAL PEGANG PEGAWAI PEJAM PEJUANG PEKA PEKAN PEKAT PEKERJA PELAJAR PELAKON PELAKU PELAMPUNG PELAN PELANGGAN PELANGI PELANTAR PELATIH PELAYAN PELEPAH PELIHARA PELITA PELOPOR PELOROT PELUH PELUK PELURU PEMANDU PEMBELA PEMUDA PENA PENAT PENCURI PENDAPAT PENDEK PENDETA PENDUDUK PENGANTIN PENGARUH PENGGEMAR PENGHUNI PENGUASA PENJAGA PENJARA PENJUAL PENSIL PENSIUN PENTAS PENTING PENUH PENYU PENYULUH PEPATAH PEPAYA PERABOT PERAHU PERAK PERAN PERANG PERANGAI PERANGKAP PERAWAN PERAWAT PERAYAAN PERBAN PERBEDAAN PERBUATAN PERCAYA PERCIK PERCUMA PERDANA PEREMPUAN PERGI PERHATIAN PERIH PERIHAL PERIKSA PERILAKU PERINGKAT PERINTAH PERISAI PERISTIWA PERJAKA PERKARA PERKASA PERKIRAAN PERLU PERMATA PERMEN PERMISI PERMUKAAN PERNAH PERSADA PERSATUAN PERSEGI PERSEN PERSIS PERSOALAN PERTAMA PERTANDA PERTANYAAN PERTEMUAN PERTUNJUKAN PERUT PESAN PESAT PESAWAT PESERTA PESISIR PESONA PESTA PETA PETAK PETANI PETANG PETI PETIK PETIR PETUALANG PETUGAS PETUNJUK PIALA PIARA PIAWAI PICU PIDANA PIDATO PIGURA PIHAK PIJAK PIJAR PIJAT PIKAT PIKET PIKIR PIKNIK PIKUL PILIH PILU PIMPIN PINANG PINDAH PINGGANG PINGGIR PINGGUL PINJAM PINTAR PINTAS PINTU PIONIR PIPA PIPI PIPIH PIRING PISAH PISANG PISAU PITA PIUTANG PLAKAT PLANET PLASTIK PLATINUM PLAZA POHON POIN POJOK POKOK POLA POLES POLISI POLITIK POLOS POMPA PONDOK PONDASI POPULER PORI POROS PORTAL POSISI POSITIF POSTUR POTONG POTRET PRABOT PRAGMATIS PRAKTEK PRAMUKA PRASANGKA PRASASTI PREDIKAT PRESTASI PRIBADI PRIHATIN PRIMA PRINSIP PRIORITAS PRIVASI PRODUK PROFESI PROGRAM PROSES PROSPEK PROTES PROTOKOL PROYEK PUAS PUASA PUCAT PUCUK PUDAR PUGAR PUISI PUJA PUJI PUKAU PUKUL PULA PULANG PULAS PULAU PULIH PULPEN PULUH PUNAH PUNCAK PUNDAK PUNGGAWA PUNGGUNG PUNGUT PUNYA PUPUK PUPUS PURA PURBA PURNAMA PUSAKA PUSAT PUSING PUSTAKA PUTAR PUTIH PUTRA PUTRI PUTUS PUYUH
+            QURAN QALBU QARI
+            RABA RABU RABUN RACIK RACUN RADANG RADAR RADIASI RADIO RAGA RAGAM RAGI RAGU RAHANG RAHASIA RAHAYU RAHIM RAHMAT RAIB RAIH RAJA RAJAWALI RAJIN RAJUT RAKIT RAKUS RAKYAT RALAT RAMAH RAMAI RAMAL RAMBAH RAMBU RAMBUT RAMBUTAN RAMPAS RAMPING RAMPUNG RAMUAN RANAH RANCANG RANDA RANDU RANGKA RANGKAI RANGKUL RANGKUM RANJANG RANJAU RANTAI RANTANG RANTAU RANTING RAPAT RAPI RAPUH RASA RASIO RATA RATAP RATU RATUS RAUNG RAUT RAWAN RAWAT RAYA RAYAP RAYU REAKSI REALITA REBAH REBUNG REBUS REBUT REDA REDAKSI REDUP REFERENSI REFLEKSI REFORMASI REGU REHAT REJEKI REKAM REKAN REKAT REKENING RELA RELASI RELEVAN REM REMAJA REMBULAN REMEH REMPAH REMUK RENANG RENCANA RENDAH RENDAM RENGANG RENGGANG RENUNG REPOT REPUBLIK REPUTASI RESAH RESAP RESEP RESIKO RESMI RESPON RESTORAN RESTU RETAK REVOLUSI REZEKI RIANG RIAS RIBU RIBUT RIDA RIGID RIMBA RINCI RINDU RINGAN RINGKAS RINGKUK RINTANG RINTIH RINTIK RINTIS RISAU RISIKO RIUH RIWAYAT ROBEK ROBOT RODA ROHANI ROKOK ROMANTIS ROMBAK ROMBONGAN ROMPI RONA RONDA RONGGA RONTOK ROTAN ROTI ROYAL RUANG RUAS RUBAH RUBUH RUGI RUJUK RUMAH RUMIT RUMPUN RUMPUT RUMUS RUNCING RUNDING RUNTUH RUPA RUPIAH RUSA RUSAK RUSUH RUSUK RUTIN
+            SAAT SABAR SABDA SABIT SABTU SABUK SABUN SABUNG SABUT SADAP SADAR SADIS SAHAJA SAHAM SAHABAT SAHUT SAING SAINS SAJA SAJAK SAJI SAKIT SAKRAL SAKSI SAKU SALAH SALAK SALAM SALDO SALEH SALIB SALIN SALING SALJU SALURAN SALUT SAMA SAMAR SAMBAL SAMBAR SAMBIL SAMBUNG SAMBUT SAMPAH SAMPAI SAMPAN SAMPING SAMPUL SAMUDRA SANA SANDAL SANDANG SANDAR SANDERA SANDI SANDING SANGAT SANGGA SANGGUP SANGKA SANGKAL SANGKAR SANGKUR SANGSI SANJUNG SANTAI SANTAP SANTUN SAPA SAPI SAPU SARAF SARAN SARANA SARANG SARAP SARAPAN SARI SARING SARJANA SARUNG SASARAN SASTRA SATRIA SATU SATWA SAUDARA SAUNG SAUS SAWAH SAYANG SAYAP SAYEMBARA SAYUP SAYUR SEBAB SEBARKAN SEBELAH SEBELAS SEBELUM SEBERANG SEBUT SEDANG SEDAP SEDEKAH SEDERHANA SEDIA SEDIH SEDIKIT SEDOT SEGALA SEGAN SEGAR SEGEL SEGERA SEGI SEHAT SEIMBANG SEIRING SEJAK SEJARAH SEJATI SEJUK SEKALI SEKAP SEKARAT SEKAT SEKEDAR SEKELILING SEKETIKA SEKILAS SEKITAR SEKOLAH SEKUTU SELADA SELALU SELAM SELAMAT SELANG SELARAS SELASA SELAT SELATAN SELENDANG SELERA SELESAI SELIDIK SELIMUT SELINGKUH SELIP SELISIH SELURUH SEMADI SEMAK SEMAKIN SEMANGAT SEMANGKA SEMARAK SEMAT SEMBAHYANG SEMBARANG SEMBAH SEMBILAN SEMBOYAN SEMBUH SEMBUNYI SEMEN SEMENANJUNG SEMENTARA SEMESTA SEMOGA SEMPAT SEMPIT SEMPURNA SEMU SEMUA SEMUT SENAM SENANG SENANTIASA SENAPAN SENAR SENAYAN SENDAWA SENDI SENDIRI SENDOK SENGAJA SENGAT SENGGANG SENGIT SENGKETA SENGSARA SENI SENIMAN SENIN SENJA SENJATA SENTUH SENTUL SENYAP SENYUM SEPAK SEPAKAT SEPEDA SEPELE SEPERTI SEPI SEPUPU SERAGAM SERAH SERAK SERAM SERAMBI SERANG SERANGGA SERAP SERASI SERAT SERBA SERBU SERDADU SEREMPAK SERENTAK SERET SERI SERIGALA SERIKAT SERING SERIUS SERPIH SERTA SERTIFIKAT SERU SERULING SESAK SESAL SESAT SESUAI SETAN SETARA SETELAH SETIA SETIAP SETIR SETUJU SEWA SIA SIAGA SIAK SIAL SIANG SIAP SIAPA SIAR SIASAT SIBUK SIDANG SIDIK SIFAT SIGAP SIHIR SIKAP SIKAT SIKSA SIKU SILA SILAM SILANG SILAP SILAT SILAU SILIH SIMAK SIMBOL SIMPAN SIMPANG SIMPUL SINAR SINDIR SINGA SINGGAH SINGKAP SINGKAT SINGKIR SINGKONG SINIS SINKRON SINTESIS SIPIL SIPUT SIRAM SIRIH SIRIP SIRKUS SIRNA SISA SISI SISIH SISIK SISIP SISIR SISTEM SISWA SITA SITU SITUASI SKALA SKEMA SKETSA SKOR SOAL SOBEK SOSIAL SOSOK SOTONG SPESIAL SPESIFIK SPONTAN STABIL STADION STAF STANDAR STASIUN STATUS STRATEGI STRUKTUR STUDIO SUAMI SUAP SUARA SUASANA SUATU SUBUH SUBUR SUCI SUDAH SUDUT SUGUH SUHU SUKA SUKAR SUKARELA SUKMA SUKSES SUKU SULAM SULAP SULIT SULUH SULUNG SUMBANG SUMBAR SUMBER SUMBU SUMPAH SUMPIT SUMUR SUNAT SUNGAI SUNGGUH SUNTIK SUNYI SUPAYA SUPIR SURAM SURAT SURAU SURGA SURUH SURUT SUSAH SUSU SUSUL SUSUN SUSUP SUSUT SUTERA SWASTA SYAHDU SYAIR SYARAT SYUKUR
+            TAAT TABAH TABEL TABIAT TABIR TABLET TABRAK TABUH TABUNG TABUR TADAH TAGIH TAHAN TAHAP TAHI TAHU TAHUN TAJAM TAJUK TAKAR TAKDIR TAKHTAH TAKJUB TAKLUK TAKSIR TAKUT TALANG TALAS TALI TAMAK TAMAN TAMASYA TAMAT TAMBAH TAMBAK TAMBAL TAMBANG TAMBAT TAMPAN TAMPAR TAMPIL TAMPUNG TANAH TANAK TANAM TANDA TANDANG TANDAS TANDING TANDUK TANGAN TANGGA TANGGAL TANGGAP TANGGUH TANGGUNG TANGIS TANGKAI TANGKAP TANGKAS TANGKI TANGKIS TANI TANPA TANTANG TANTE TANYA TAPA TAPAK TAPAL TAPI TAPIS TARA TARAF TARI TARIK TARING TARUH TARUNG TASIK TATA TATAP TATKALA TAWAN TAWAR TAWA TAYANG TEBAK TEBAL TEBANG TEBAR TEBAS TEBING TEBU TEBUS TEDUH TEGAK TEGANG TEGAP TEGAR TEGAS TEGUH TEGUK TEGUR TEKAD TEKAN TEKA TEKI TEKNIK TEKNOLOGI TEKSTIL TEKUN TEKUK TELAAH TELADAN TELAGA TELAN TELANJANG TELANTAR TELAPAK TELAT TELEPON TELEVISI TELINGA TELITI TELUK TELUNJUK TELUR TEMAN TEMBAGA TEMBAK TEMBOK TEMBUS TEMPA TEMPAT TEMPEL TEMPERATUR TEMPO TEMPUR TEMU TENAGA TENANG TENDANG TENGADAH TENGAH TENGGARA TENGGELAM TENGGOROKAN TENGIK TENGOK TENTANG TENTARA TENTRAM TENTU TENUN TEPAT TEPI TEPUK TEPUNG TERANG TERAP TERAS TERBANG TERBIT TERIAK TERIGU TERIMA TERJAL TERJANG TERJEMAH TERJUN TERKA TERKAM TERKENDALI TERLALU TERLANTAR TERLEPAS TERMASUK TERMINAL TERNAK TEROBOS TEROMPET TEROPONG TEROWONGAN TERTAWA TERTIB TERUS TES TESIS TETANGGA TETAP TETES TEWAS TIADA TIANG TIAP TIARA TIBA TIDAK TIDUR TIGA TIKAI TIKAM TIKAR TIKET TIKUNG TIKUS TILANG TIMANG TIMBA TIMBANG TIMBUL TIMBUN TIMPA TIMUR TINDAK TINGGAL TINGGI TINGKAH TINGKAT TINJAU TINJU TINTA TIPIS TIPU TIRAI TIRU TISU TITAH TITIK TITIP TIUP TOBAT TOKOH TOKO TOLAK TOLEH TOLERANSI TOLONG TOMAT TOMBOL TOMBAK TONGKAT TONJOL TONTON TOPAN TOPENG TOPI TOTAL TRADISI TRAGIS TRANSAKSI TRANSFER TRANSPORTASI TRAUMA TREN TROFI TUA TUAH TUAI TUAN TUANG TUBRUK TUBUH TUDUH TUDUNG TUGAS TUGU TUHAN TUJU TUJUH TUKANG TUKAR TULANG TULAR TULI TULIS TULUS TUMBUH TUMIS TUMIT TUMPAH TUMPANG TUMPAS TUMPUK TUMPUL TUNAI TUNAS TUNDA TUNDUK TUNGGAL TUNGGANG TUNGGU TUNGKU TUNJANG TUNJUK TUNTAS TUNTUN TUNTUT TURUN TURUT TUSUK TUTUP TUTUR
+            UAP UBAH UBAN UBI UBUN UCAP UDANG UDARA UJANG UJAR UJI UJUNG UKIR UKUR ULAMA ULANG ULAR ULAS ULAT ULET ULUR UMAT UMBI UMPAMA UMPAN UMUM UMUR UNDANG UNDI UNDUR UNGGAS UNGGUL UNGKAP UNGKIT UNGU UNIK UNIT UNSUR UNTA UNTAI UNTUK UNTUNG UPACARA UPAH UPAYA URAI URAT URGENSI URUS URUT USAHA USAI USANG USIA USIK USIR USUL USUNG USUS UTAMA UTARA UTAS UTUH UTUS
+            VAKSIN VAKUM VALID VARIASI VEGETARIAN VERSI VERTIKAL VIDEO VILA VIRAL VIRUS VISUAL VITAL VOKAL VOLUME
+            WABAH WACANA WADAH WADUK WAFAT WAHAI WAHANA WAJAH WAJAR WAJIB WAKIL WAKTU WALAU WALI WANGI WANITA WARAS WARGA WARIS WARNA WARUNG WASIT WASPADA WATAK WAWANCARA WAYANG WILAYAH WISATA WISUDA WUJUD
+            XENIA XILOFON XENON
+            YAKIN YAKNI YATIM YAYASAN YOGA YOGURT YUDISIUM YURIDIS
+            ZAKAT ZAMAN ZAT ZIARAH ZIGZAG ZONA ZAMRUD ZEBRA ZIRAF
+        `;
+
+        const DICTIONARY_SET = new Set();
+        const WORDS_BY_LETTER = {};
+
+        (function buildDictionary() {
+            const list = RAW_WORDS.trim().split(/\s+/);
+            for (const item of list) {
+                const w = item.trim().toUpperCase();
+                if (/^[A-Z]{3,}$/.test(w)) {
+                    DICTIONARY_SET.add(w);
+                    const ch = w[0];
+                    if (!WORDS_BY_LETTER[ch]) WORDS_BY_LETTER[ch] = [];
+                    WORDS_BY_LETTER[ch].push(w);
+                }
+            }
+            const el = document.getElementById('dictBadgeCount');
+            if (el) el.textContent = DICTIONARY_SET.size.toLocaleString('id-ID');
+        })();
+
+        /**
+         * VALIDASI KATA BAHASA INDONESIA (KAMUS + FALLBACK SUKU KATA)
+         * Jika kata ada di kamus -> Valid 100%.
+         * Jika di luar kamus -> Cek pola fonotaktik Bahasa Indonesia agar kata berimbuhan/valid
+         * tetap diterima, tetapi ketikan acak seperti "ASDFGH" atau "KKKK" ditolak.
+         */
+        function isValidIndonesianWord(word) {
+            if (DICTIONARY_SET.has(word)) return true;
+
+            // Minimal 3 huruf, hanya A-Z
+            if (!/^[A-Z]{3,18}$/.test(word)) return false;
+
+            // Harus mengandung minimal 1 huruf vokal (A, I, U, E, O)
+            if (!/[AIUEO]/.test(word)) return false;
+
+            // Tolak huruf sama diulang >= 3x berturut-turut (misal: "AAA", "BAAA")
+            if (/(.)\1{2,}/.test(word)) return false;
+
+            // Tolak tumpukan konsonan tidak wajar dalam Bahasa Indonesia (> 3 konsonan berurutan)
+            // Gugus konsonan valid di Indo maks 3 huruf seperti STR, SPR, SKR, NGR, NYR, KHR
+            const consonantClusters = word.match(/[^AIUEO]+/g) || [];
+            for (const cluster of consonantClusters) {
+                if (cluster.length > 3) return false;
+                if (cluster.length === 3 && !/^(STR|SPR|SKR|NGR|NYR|KHR|MPR|NTR|NDR)$/.test(cluster)) {
+                    return false;
+                }
+            }
+
+            // Tolak deretan vokal lebih dari 3 huruf (misal: "AUIEO")
+            if (/[AIUEO]{4,}/.test(word)) return false;
+
+            // Tolak akhiran konsonan yang hampir tidak pernah ada pada kata dasar/berimbuhan Indonesia
+            if (/[QJXVZ]$/.test(word)) return false;
+
+            return true;
+        }
+
+        /**
+         * 2. SISTEM EFEK SUARA SINTETIS (WEB AUDIO API)
+         */
+        let audioCtx = null;
+        let isMuted = localStorage.getItem('sk_arcade_muted') === 'true';
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSFX(type, param = 1) {
+            if (isMuted) return;
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 0.05);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'type') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320 + Math.random() * 80, now);
+                    gain.gain.setValueAtTime(0.04, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                    osc.start(now);
+                    osc.stop(now + 0.03);
+                } else if (type === 'correct') {
+                    // Nada naik sesuai level streak/combo
+                    const pitchBoost = Math.min(param - 1, 6) * 45;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25 + pitchBoost, now);
+                    osc.frequency.setValueAtTime(659.25 + pitchBoost, now + 0.07);
+                    osc.frequency.setValueAtTime(783.99 + pitchBoost, now + 0.14);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'bot') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(310, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(125, now + 0.22);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'tick') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(980, now);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                    osc.start(now);
+                    osc.stop(now + 0.04);
+                } else if (type === 'hint') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.setValueAtTime(1174.66, now + 0.08);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'victory') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.11);
+                        g.gain.setValueAtTime(0.18, now + idx * 0.11);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+                        o.start(now + idx * 0.11);
+                        o.stop(now + idx * 0.11 + 0.35);
+                    });
+                } else if (type === 'gameover') {
+                    const notes = [440, 392, 349.23, 293.66];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'sawtooth';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.14);
+                        g.gain.setValueAtTime(0.13, now + idx * 0.14);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.3);
+                        o.start(now + idx * 0.14);
+                        o.stop(now + idx * 0.14 + 0.3);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function updateAudioIcon() {
+            document.getElementById('iconSoundOn').classList.toggle('hidden', isMuted);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', !isMuted);
+        }
+
+        function toggleAudio() {
+            isMuted = !isMuted;
+            localStorage.setItem('sk_arcade_muted', isMuted);
+            updateAudioIcon();
+            if (!isMuted) playSFX('click');
+        }
+
+        /**
+         * 3. SISTEM PARTIKEL KONFETI (CANVAS)
+         */
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function spawnParticles(x, y, count = 24, colors = ['#22d3ee', '#818cf8', '#f59e0b', '#e879f9']) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 6;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2,
+                    size: 4 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1,
+                    decay: 0.018 + Math.random() * 0.015
+                });
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18; // gravitasi
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                } else {
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        /**
+         * 4. STATE & LOGIKA PERMAINAN UTAMA
+         */
+        let config = {
+            opponent: 'bot',        // 'bot' | 'human'
+            difficulty: 'medium',   // 'easy' (20s) | 'medium' (15s) | 'hard' (10s)
+            pvpDuration: 15,        // 10 | 15 | 20
+            p1Name: 'Kamu',
+            p2Name: 'Bot Sedang'
+        };
+
+        let state = {
+            isPlaying: false,
+            activePlayer: 1,        // 1 (Pemain 1) | 2 (Bot atau Pemain 2)
+            turnDuration: 15,
+            timeLeft: 15,
+            lastTickSecond: 5,
+            timerId: null,
+            botTimerId: null,
+
+            p1Lives: 3,
+            p2Lives: 3,
+            p1Score: 0,
+            p2Score: 0,
+            streak: 0,
+            wrongAttemptsInRound: 0,
+            hintsLeft: 2,
+
+            usedWords: new Set(),
+            currentWord: '',
+            targetLetter: '',
+            totalWordsCount: 0,
+            longestWord: '',
+            highScore: parseInt(localStorage.getItem('sk_arcade_highscore') || '0', 10)
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateAudioIcon();
+            document.getElementById('headerHighScore').textContent = state.highScore.toLocaleString('id-ID');
+
+            const inputEl = document.getElementById('wordInput');
+            inputEl.addEventListener('input', () => {
+                const cleaned = inputEl.value.replace(/[^a-zA-Z]/g, '').toUpperCase();
+                if (cleaned !== inputEl.value) inputEl.value = cleaned;
+                document.getElementById('charCount').textContent = cleaned.length;
+                if (cleaned.length > 0) playSFX('type');
+            });
+        });
+
+        /**
+         * NAVIGASI LAYAR & SETUP
+         */
+        function showScreen(name) {
+            ['screenStart', 'screenSetup', 'screenGame', 'screenGameOver'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById('btnQuickRestart').classList.add('hidden');
+
+            if (name === 'start') {
+                stopAllTimers();
+                state.isPlaying = false;
+                document.getElementById('screenStart').classList.remove('hidden');
+            } else if (name === 'setup') {
+                stopAllTimers();
+                state.isPlaying = false;
+                document.getElementById('screenSetup').classList.remove('hidden');
+            } else if (name === 'game') {
+                document.getElementById('screenGame').classList.remove('hidden');
+                document.getElementById('btnQuickRestart').classList.remove('hidden');
+            } else if (name === 'gameover') {
+                stopAllTimers();
+                state.isPlaying = false;
+                document.getElementById('screenGameOver').classList.remove('hidden');
+            }
+        }
+
+        function goToSetupScreen() {
+            playSFX('click');
+            showScreen('setup');
+        }
+
+        function handleHomeButton() {
+            playSFX('click');
+            if (state.isPlaying) {
+                document.getElementById('exitModal').classList.remove('hidden');
+            } else {
+                showScreen('start');
+            }
+        }
+
+        function closeExitModal() {
+            playSFX('click');
+            document.getElementById('exitModal').classList.add('hidden');
+        }
+
+        function confirmExit() {
+            playSFX('click');
+            document.getElementById('exitModal').classList.add('hidden');
+            showScreen('start');
+        }
+
+        function selectOpponent(type) {
+            playSFX('click');
+            config.opponent = type;
+
+            const btnBot = document.getElementById('btnOpponentBot');
+            const btnHuman = document.getElementById('btnOpponentHuman');
+            const badgeBot = document.getElementById('badgeOpponentBot');
+            const badgeHuman = document.getElementById('badgeOpponentHuman');
+            const panelBot = document.getElementById('panelSetupBot');
+            const panelHuman = document.getElementById('panelSetupHuman');
+
+            if (type === 'bot') {
+                btnBot.className = 'p-3.5 rounded-2xl border-2 border-cyan-400 bg-cyan-500/15 text-left transition cursor-pointer relative overflow-hidden';
+                btnHuman.className = 'p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition cursor-pointer relative overflow-hidden';
+                badgeBot.classList.remove('hidden');
+                badgeHuman.classList.add('hidden');
+                panelBot.classList.remove('hidden');
+                panelHuman.classList.add('hidden');
+            } else {
+                btnHuman.className = 'p-3.5 rounded-2xl border-2 border-purple-400 bg-purple-500/15 text-left transition cursor-pointer relative overflow-hidden';
+                btnBot.className = 'p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition cursor-pointer relative overflow-hidden';
+                badgeHuman.classList.remove('hidden');
+                badgeBot.classList.add('hidden');
+                panelHuman.classList.remove('hidden');
+                panelBot.classList.add('hidden');
+            }
+        }
+
+        function selectDifficulty(diff) {
+            playSFX('click');
+            config.difficulty = diff;
+
+            const map = {
+                easy: { id: 'diffEasy', border: 'border-emerald-400', bg: 'bg-emerald-500/15' },
+                medium: { id: 'diffMedium', border: 'border-cyan-400', bg: 'bg-cyan-500/15' },
+                hard: { id: 'diffHard', border: 'border-rose-400', bg: 'bg-rose-500/15' }
+            };
+
+            Object.keys(map).forEach(key => {
+                const el = document.getElementById(map[key].id);
+                if (key === diff) {
+                    el.className = `p-3 rounded-2xl border-2 ${map[key].border} ${map[key].bg} text-center transition cursor-pointer`;
+                } else {
+                    el.className = 'p-3 rounded-2xl border-2 border-slate-800 bg-slate-900/50 hover:border-slate-700 text-center transition cursor-pointer';
+                }
+            });
+        }
+
+        function selectPvpTime(sec) {
+            playSFX('click');
+            config.pvpDuration = sec;
+            [10, 15, 20].forEach(t => {
+                const btn = document.getElementById('pvpTime' + t);
+                if (t === sec) {
+                    btn.className = 'py-2 rounded-xl border-2 border-purple-400 bg-purple-500/15 font-mono font-bold text-xs text-purple-200 transition cursor-pointer';
+                } else {
+                    btn.className = 'py-2 rounded-xl border-2 border-slate-800 bg-slate-900/60 font-mono font-bold text-xs text-slate-300 hover:border-purple-400 transition cursor-pointer';
+                }
+            });
+        }
+
+        function stopAllTimers() {
+            if (state.timerId) {
+                clearInterval(state.timerId);
+                state.timerId = null;
+            }
+            if (state.botTimerId) {
+                clearTimeout(state.botTimerId);
+                state.botTimerId = null;
+            }
+        }
+
+        /**
+         * MEMULAI PERTANDINGAN
+         */
+        function restartCurrentMatch() {
+            playSFX('click');
+            startMatch();
+        }
+
+        function startMatch() {
+            playSFX('click');
+            stopAllTimers();
+
+            // Tentukan nama & durasi timer berdasarkan mode
+            if (config.opponent === 'bot') {
+                config.p1Name = 'Kamu';
+                if (config.difficulty === 'easy') {
+                    state.turnDuration = 20;
+                    config.p2Name = 'Bot Gampang';
+                    document.getElementById('avatarP2').textContent = '🐣';
+                } else if (config.difficulty === 'medium') {
+                    state.turnDuration = 15;
+                    config.p2Name = 'Bot Sedang';
+                    document.getElementById('avatarP2').textContent = '🤖';
+                } else {
+                    state.turnDuration = 10;
+                    config.p2Name = 'Bot Susah';
+                    document.getElementById('avatarP2').textContent = '😈';
+                }
+            } else {
+                const rawP1 = document.getElementById('inputP1Name').value.trim();
+                const rawP2 = document.getElementById('inputP2Name').value.trim();
+                config.p1Name = rawP1 || 'Pemain 1';
+                config.p2Name = rawP2 || 'Pemain 2';
+                state.turnDuration = config.pvpDuration;
+                document.getElementById('avatarP2').textContent = '🧑‍🎤';
+            }
+
+            // Reset state
+            state.isPlaying = true;
+            state.activePlayer = 1;
+            state.p1Lives = 3;
+            state.p2Lives = 3;
+            state.p1Score = 0;
+            state.p2Score = 0;
+            state.streak = 0;
+            state.wrongAttemptsInRound = 0;
+            state.hintsLeft = config.opponent === 'bot' ? 2 : 0;
+            state.usedWords.clear();
+            state.totalWordsCount = 0;
+            state.longestWord = '';
+
+            // Tampilkan nama pada kartu pemain
+            document.getElementById('nameP1Display').textContent = config.p1Name;
+            document.getElementById('nameP2Display').textContent = config.p2Name;
+
+            // Tampilkan / sembunyikan tombol Hint (khusus vs BOT)
+            const hintBtn = document.getElementById('btnHint');
+            if (config.opponent === 'bot') {
+                hintBtn.classList.remove('hidden');
+            } else {
+                hintBtn.classList.add('hidden');
+            }
+
+            // Pilih kata pembuka acak
+            const starters = ['NAGA', 'BOLA', 'MEJA', 'KATA', 'PINTU', 'RODA', 'LAGU', 'BATU', 'IKAN', 'APEL', 'AWAN', 'KACA', 'JALAN', 'BUKU'];
+            const firstWord = starters[Math.floor(Math.random() * starters.length)];
+
+            state.usedWords.add(firstWord);
+            state.currentWord = firstWord;
+            state.targetLetter = firstWord[firstWord.length - 1];
+
+            const historyEl = document.getElementById('chainHistory');
+            historyEl.innerHTML = '';
+            appendBubble(firstWord, 'system', 0);
+
+            updateCardsAndHUD();
+            hideFeedback();
+            showScreen('game');
+
+            beginTurn(1);
+        }
+
+        /**
+         * MEMULAI GILIRAN PEMAIN 1 ATAU PEMAIN 2 / BOT
+         */
+        function beginTurn(playerNum) {
+            if (!state.isPlaying) return;
+            stopAllTimers();
+
+            state.activePlayer = playerNum;
+            state.wrongAttemptsInRound = 0;
+            updateWrongDotsUI();
+            updateCardsAndHUD();
+
+            document.getElementById('targetLetterBox').textContent = state.targetLetter;
+            document.getElementById('targetLetterInline').textContent = state.targetLetter;
+            document.getElementById('lastWordLabel').textContent = state.currentWord;
+
+            const isBotTurn = (config.opponent === 'bot' && playerNum === 2);
+            const inputEl = document.getElementById('wordInput');
+            const submitBtn = document.getElementById('btnSubmit');
+            const hintBtn = document.getElementById('btnHint');
+            const turnBadge = document.getElementById('turnBadge');
+
+            if (isBotTurn) {
+                // Giliran Bot AI
+                inputEl.value = '';
+                inputEl.disabled = true;
+                submitBtn.disabled = true;
+                hintBtn.disabled = true;
+                document.getElementById('charCount').textContent = '0';
+
+                turnBadge.textContent = `🤖 ${config.p2Name} berpikir...`;
+                turnBadge.className = 'px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30 text-[11px] font-extrabold animate-pulse';
+
+                startCountdownTimer(true);
+
+                // Kecepatan berpikir AI sesuai tingkat kesulitan
+                let thinkMs = 1100;
+                if (config.difficulty === 'easy') thinkMs = 1500 + Math.random() * 800;
+                if (config.difficulty === 'medium') thinkMs = 1000 + Math.random() * 600;
+                if (config.difficulty === 'hard') thinkMs = 650 + Math.random() * 450;
+
+                state.botTimerId = setTimeout(() => {
+                    executeBotMove();
+                }, thinkMs);
+
+            } else {
+                // Giliran Manusia (Pemain 1 atau Pemain 2 di Pass & Play)
+                inputEl.disabled = false;
+                submitBtn.disabled = false;
+                hintBtn.disabled = (config.opponent !== 'bot' || state.hintsLeft <= 0);
+                inputEl.value = '';
+                inputEl.placeholder = `${playerNum === 1 ? config.p1Name : config.p2Name}: Ketik kata awalan "${state.targetLetter}"...`;
+                document.getElementById('charCount').textContent = '0';
+
+                if (playerNum === 1) {
+                    turnBadge.textContent = `⚡ Giliran ${config.p1Name}`;
+                    turnBadge.className = 'px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-[11px] font-extrabold';
+                } else {
+                    turnBadge.textContent = `⚡ Giliran ${config.p2Name}`;
+                    turnBadge.className = 'px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30 text-[11px] font-extrabold';
+                }
+
+                setTimeout(() => {
+                    if (state.isPlaying && !isBotTurn) inputEl.focus();
+                }, 40);
+
+                startCountdownTimer(false);
+            }
+        }
+
+        function startCountdownTimer(isBot) {
+            state.timeLeft = state.turnDuration;
+            state.lastTickSecond = 5;
+            updateTimerUI();
+
+            state.timerId = setInterval(() => {
+                state.timeLeft -= 0.1;
+                if (state.timeLeft <= 0) {
+                    state.timeLeft = 0;
+                    updateTimerUI();
+                    handleTurnTimeOut();
+                } else {
+                    // Bunyi detak saat waktu tinggal < 4 detik (khusus giliran manusia)
+                    if (!isBot && state.timeLeft <= 4.0) {
+                        const secCeil = Math.ceil(state.timeLeft);
+                        if (secCeil < state.lastTickSecond && secCeil > 0) {
+                            state.lastTickSecond = secCeil;
+                            playSFX('tick');
+                        }
+                    }
+                    updateTimerUI();
+                }
+            }, 100);
+        }
+
+        function updateTimerUI() {
+            const pct = Math.max(0, (state.timeLeft / state.turnDuration) * 100);
+            const bar = document.getElementById('timerBar');
+            const text = document.getElementById('timerText');
+
+            bar.style.width = `${pct}%`;
+            text.textContent = `${state.timeLeft.toFixed(1)}d`;
+
+            if (state.timeLeft <= 4.0) {
+                bar.className = 'h-full rounded-full bg-rose-500 transition-all duration-100';
+                text.className = 'font-mono font-extrabold text-sm text-rose-400 animate-pulse';
+            } else if (state.timeLeft <= state.turnDuration * 0.5) {
+                bar.className = 'h-full rounded-full bg-amber-400 transition-all duration-100';
+                text.className = 'font-mono font-extrabold text-sm text-amber-300';
+            } else {
+                bar.className = 'h-full rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500 transition-all duration-100';
+                text.className = 'font-mono font-extrabold text-sm text-cyan-300';
+            }
+        }
+
+        /**
+         * PENANGANAN WAKTU HABIS / KEHILANGAN HATI
+         */
+        function handleTurnTimeOut() {
+            stopAllTimers();
+            playSFX('error');
+            const loserName = state.activePlayer === 1 ? config.p1Name : config.p2Name;
+            penalizePlayerLife(state.activePlayer, `⏰ Waktu habis untuk ${loserName}! (-1 Hati)`);
+        }
+
+        function penalizePlayerLife(playerNum, reasonMsg) {
+            state.streak = 0;
+            if (playerNum === 1) {
+                state.p1Lives--;
+            } else {
+                state.p2Lives--;
+            }
+            updateCardsAndHUD();
+            shakeForm();
+
+            // Cek apakah ada yang kehabisan hati
+            if (state.p1Lives <= 0 || state.p2Lives <= 0) {
+                finishMatch();
+                return;
+            }
+
+            // Ronde lanjut dengan huruf/kata pancingan baru
+            const resetWords = ['BINTANG', 'PELANGI', 'MENTARI', 'SAMUDRA', 'GARUDA', 'HARIMAU', 'KANCIL', 'KELAPA', 'PERAHU', 'ANGKASA'];
+            const availableStarter = resetWords.find(w => !state.usedWords.has(w)) || 'NUSANTARA';
+            state.usedWords.add(availableStarter);
+            state.currentWord = availableStarter;
+            state.targetLetter = availableStarter[availableStarter.length - 1];
+
+            appendBubble(availableStarter, 'system', 0);
+            showFeedback(`${reasonMsg} Lanjut kata baru!`, 'error');
+
+            // Giliran berpindah ke lawan
+            const nextPlayer = playerNum === 1 ? 2 : 1;
+            beginTurn(nextPlayer);
+        }
+
+        /**
+         * VALIDASI & SUBMIT JAWABAN PEMAIN MANUSIA
+         */
+        function handleWordSubmit(e) {
+            e.preventDefault();
+            if (!state.isPlaying) return;
+            if (config.opponent === 'bot' && state.activePlayer === 2) return;
+
+            const inputEl = document.getElementById('wordInput');
+            const word = inputEl.value.trim().toUpperCase();
+
+            if (!word) {
+                showFeedback('Ketik kata terlebih dahulu!', 'warning');
+                shakeForm();
+                return;
+            }
+
+            if (word.length < 3) {
+                registerWrongAttempt('Kata minimal 3 huruf!');
+                return;
+            }
+
+            if (word[0] !== state.targetLetter) {
+                registerWrongAttempt(`Harus diawali huruf "${state.targetLetter}", bukan "${word[0]}"!`);
+                return;
+            }
+
+            if (state.usedWords.has(word)) {
+                registerWrongAttempt(`Kata "${word}" sudah pernah dipakai!`);
+                return;
+            }
+
+            if (!isValidIndonesianWord(word)) {
+                registerWrongAttempt(`"${word}" tidak dikenali sebagai kata Bahasa Indonesia yang valid!`);
+                return;
+            }
+
+            // === JAWABAN VALID ===
+            stopAllTimers();
+            hideFeedback();
+
+            // Cek apakah jawaban cepat (< 4 detik terpakai) untuk Streak/Combo
+            const timeElapsed = state.turnDuration - state.timeLeft;
+            if (timeElapsed <= 4.5) {
+                state.streak++;
+            } else {
+                state.streak = 1;
+            }
+
+            playSFX('correct', state.streak);
+
+            // Hitung poin
+            const basePts = word.length * 10;
+            const speedPts = Math.round(state.timeLeft * 2);
+            const multiplier = 1 + (state.streak - 1) * 0.2;
+            const earned = Math.round((basePts + speedPts) * multiplier);
+
+            if (state.activePlayer === 1) {
+                state.p1Score += earned;
+            } else {
+                state.p2Score += earned;
+            }
+
+            state.totalWordsCount++;
+            if (word.length > state.longestWord.length) {
+                state.longestWord = word;
+            }
+
+            // Partikel konfeti jika combo >= 2 atau kata panjang (>= 7 huruf)
+            if (state.streak >= 2 || word.length >= 7) {
+                const rect = document.getElementById('targetLetterBox').getBoundingClientRect();
+                spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, 26);
+            }
+
+            state.usedWords.add(word);
+            state.currentWord = word;
+            state.targetLetter = word[word.length - 1];
+
+            appendBubble(word, state.activePlayer === 1 ? 'p1' : 'p2', earned);
+            updateCardsAndHUD();
+
+            // Pindah giliran ke lawan
+            beginTurn(state.activePlayer === 1 ? 2 : 1);
+        }
+
+        function registerWrongAttempt(msg) {
+            playSFX('error');
+            shakeForm();
+            state.streak = 0;
+            state.wrongAttemptsInRound++;
+            updateCardsAndHUD();
+            updateWrongDotsUI();
+
+            if (state.wrongAttemptsInRound >= 3) {
+                stopAllTimers();
+                const name = state.activePlayer === 1 ? config.p1Name : config.p2Name;
+                penalizePlayerLife(state.activePlayer, `❌ ${name} salah 3x berturut-turut! (-1 Hati)`);
+            } else {
+                const sisa = 3 - state.wrongAttemptsInRound;
+                showFeedback(`❌ ${msg} (Sisa percobaan: ${sisa}x)`, 'error');
+            }
+        }
+
+        function updateWrongDotsUI() {
+            const sisa = 3 - state.wrongAttemptsInRound;
+            document.getElementById('wrongAttemptDots').innerHTML = `Kesempatan salah ronde ini: <span class="${sisa === 1 ? 'text-rose-400' : 'text-amber-300'} font-bold">${sisa}x</span>`;
+        }
+
+        /**
+         * LOGIKA AI BOT (GAMPANG / SEDANG / SUSAH)
+         */
+        function executeBotMove() {
+            if (!state.isPlaying || state.activePlayer !== 2) return;
+
+            const candidates = (WORDS_BY_LETTER[state.targetLetter] || []).filter(w => !state.usedWords.has(w));
+            let chosenWord = null;
+
+            if (candidates.length > 0) {
+                // Peluang AI gagal / ragu di tingkat Gampang jika huruf sangat langka
+                const rareLetters = ['Q', 'X', 'Z', 'V', 'F', 'Y'];
+                let failChance = 0;
+                if (config.difficulty === 'easy') {
+                    failChance = rareLetters.includes(state.targetLetter) ? 0.55 : 0.08;
+                } else if (config.difficulty === 'medium') {
+                    failChance = rareLetters.includes(state.targetLetter) ? 0.25 : 0.02;
+                } else {
+                    // Susah: Tanpa ampun!
+                    failChance = 0;
+                }
+
+                if (Math.random() >= failChance) {
+                    const sorted = [...candidates].sort((a, b) => a.length - b.length);
+                    if (config.difficulty === 'easy') {
+                        // Pilih kata pendek umum
+                        const pool = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.4)));
+                        chosenWord = pool[Math.floor(Math.random() * pool.length)];
+                    } else if (config.difficulty === 'hard') {
+                        // Agresif mencari akhiran huruf sulit (X, Z, Q, Y, K, G, H, F, P)
+                        const hardEndings = ['X', 'Z', 'Q', 'Y', 'K', 'G', 'H', 'F', 'P'];
+                        const trapWords = sorted.filter(w => hardEndings.includes(w[w.length - 1]));
+                        if (trapWords.length > 0 && Math.random() < 0.78) {
+                            chosenWord = trapWords[Math.floor(Math.random() * trapWords.length)];
+                        } else {
+                            const longPool = sorted.slice(Math.floor(sorted.length * 0.5));
+                            chosenWord = longPool[Math.floor(Math.random() * longPool.length)];
+                        }
+                    } else {
+                        // Sedang
+                        chosenWord = candidates[Math.floor(Math.random() * candidates.length)];
+                    }
+                }
+            }
+
+            if (!chosenWord) {
+                // Bot kehabisan kata / gagal menjawab -> Bot kehilangan 1 hati!
+                stopAllTimers();
+                playSFX('correct', 3);
+                penalizePlayerLife(2, `💥 ${config.p2Name} kehabisan kata untuk huruf "${state.targetLetter}"! (-1 Hati)`);
+                return;
+            }
+
+            // Bot berhasil menjawab
+            stopAllTimers();
+            playSFX('bot');
+
+            const earned = chosenWord.length * 10 + Math.round(state.timeLeft);
+            state.p2Score += earned;
+            state.totalWordsCount++;
+            if (chosenWord.length > state.longestWord.length) {
+                state.longestWord = chosenWord;
+            }
+
+            state.usedWords.add(chosenWord);
+            state.currentWord = chosenWord;
+            state.targetLetter = chosenWord[chosenWord.length - 1];
+
+            appendBubble(chosenWord, 'p2', earned);
+            updateCardsAndHUD();
+
+            beginTurn(1);
+        }
+
+        /**
+         * FITUR BANTUAN (HINT - KHUSUS VS BOT)
+         */
+        function useHint() {
+            if (!state.isPlaying || config.opponent !== 'bot' || state.activePlayer !== 1 || state.hintsLeft <= 0) return;
+
+            const available = (WORDS_BY_LETTER[state.targetLetter] || []).filter(w => !state.usedWords.has(w));
+            if (available.length === 0) {
+                showFeedback(`Tidak ada saran tersisa untuk huruf "${state.targetLetter}"!`, 'warning');
+                return;
+            }
+
+            playSFX('hint');
+            state.hintsLeft--;
+            updateCardsAndHUD();
+
+            const pick = available[Math.floor(Math.random() * available.length)];
+            const inputEl = document.getElementById('wordInput');
+            inputEl.value = pick;
+            document.getElementById('charCount').textContent = pick.length;
+            inputEl.focus();
+
+            showFeedback(`💡 Saran kata terisi otomatis: "${pick}". Tekan KIRIM!`, 'info');
+        }
+
+        /**
+         * RENDER GELEMBUNG RIWAYAT RANTAI KATA
+         */
+        function appendBubble(word, owner, points) {
+            const container = document.getElementById('chainHistory');
+            const div = document.createElement('div');
+            const first = word[0];
+            const mid = word.slice(1, -1);
+            const last = word[word.length - 1];
+
+            if (owner === 'system') {
+                div.className = 'animate-pop-in self-center text-center my-0.5';
+                div.innerHTML = `
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400 block mb-1">Kata Pembuka</span>
+                    <div class="inline-flex px-3.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 font-mono font-extrabold text-sm sm:text-base tracking-widest text-slate-200">
+                        <span>${first}${mid}</span><span class="text-cyan-400 underline decoration-2 underline-offset-4">${last}</span>
+                    </div>
+                `;
+            } else if (owner === 'p1') {
+                div.className = 'animate-pop-in self-start items-start flex flex-col max-w-[85%]';
+                div.innerHTML = `
+                    <div class="flex items-center gap-1.5 mb-0.5 px-1">
+                        <span class="text-[10px] font-bold text-cyan-300">${config.p1Name}</span>
+                        <span class="text-[10px] font-mono font-extrabold text-emerald-400">+${points}</span>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-2xl rounded-tl-sm bg-gradient-to-r from-cyan-600/90 to-indigo-600/90 border border-cyan-400/30 font-mono font-extrabold text-sm sm:text-base tracking-widest text-white shadow-md">
+                        <span class="text-cyan-200">${first}</span><span>${mid}</span><span class="text-amber-300 underline decoration-2 underline-offset-4">${last}</span>
+                    </div>
+                `;
+            } else {
+                div.className = 'animate-pop-in self-end items-end flex flex-col max-w-[85%]';
+                div.innerHTML = `
+                    <div class="flex items-center gap-1.5 mb-0.5 px-1">
+                        <span class="text-[10px] font-mono font-extrabold text-emerald-400">+${points}</span>
+                        <span class="text-[10px] font-bold text-purple-300">${config.p2Name}</span>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-2xl rounded-tr-sm bg-gradient-to-r from-purple-600/90 to-pink-600/90 border border-purple-400/30 font-mono font-extrabold text-sm sm:text-base tracking-widest text-white shadow-md">
+                        <span class="text-purple-200">${first}</span><span>${mid}</span><span class="text-cyan-300 underline decoration-2 underline-offset-4">${last}</span>
+                    </div>
+                `;
+            }
+
+            container.appendChild(div);
+            container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        }
+
+        /**
+         * PEMBARUAN TAMPILAN KARTU PEMAIN & HUD
+         */
+        function renderHearts(count) {
+            let html = '';
+            for (let i = 1; i <= 3; i++) {
+                html += i <= count ? '❤️' : '<span class="opacity-25 grayscale">🖤</span>';
+            }
+            return html;
+        }
+
+        function updateCardsAndHUD() {
+            document.getElementById('livesP1').innerHTML = renderHearts(state.p1Lives);
+            document.getElementById('livesP2').innerHTML = renderHearts(state.p2Lives);
+            document.getElementById('scoreP1').textContent = state.p1Score.toLocaleString('id-ID');
+            document.getElementById('scoreP2').textContent = state.p2Score.toLocaleString('id-ID');
+
+            // Highlight kartu giliran aktif
+            const card1 = document.getElementById('cardP1');
+            const card2 = document.getElementById('cardP2');
+            if (state.activePlayer === 1) {
+                card1.className = 'glass-card rounded-2xl p-2.5 sm:p-3 border-2 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.2)] transition-all duration-200 relative';
+                card2.className = 'glass-card rounded-2xl p-2.5 sm:p-3 border-2 border-transparent opacity-65 transition-all duration-200 relative';
+            } else {
+                card2.className = 'glass-card rounded-2xl p-2.5 sm:p-3 border-2 border-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.2)] transition-all duration-200 relative';
+                card1.className = 'glass-card rounded-2xl p-2.5 sm:p-3 border-2 border-transparent opacity-65 transition-all duration-200 relative';
+            }
+
+            // Update Streak/Combo
+            const comboBadge = document.getElementById('comboBadge');
+            if (state.streak >= 2) {
+                comboBadge.classList.remove('hidden');
+                comboBadge.textContent = `🔥 ${state.streak}x STREAK`;
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+
+            // Update Hint
+            document.getElementById('hintCount').textContent = state.hintsLeft;
+            document.getElementById('btnHint').disabled = (config.opponent !== 'bot' || state.hintsLeft <= 0 || state.activePlayer !== 1);
+        }
+
+        function showFeedback(msg, type = 'error') {
+            const box = document.getElementById('feedbackBox');
+            const txt = document.getElementById('feedbackMessage');
+            txt.textContent = msg;
+
+            box.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition-all';
+            if (type === 'error') {
+                box.classList.add('bg-rose-500/15', 'border-rose-400/40', 'text-rose-300');
+            } else if (type === 'warning') {
+                box.classList.add('bg-amber-500/15', 'border-amber-400/40', 'text-amber-300');
+            } else {
+                box.classList.add('bg-cyan-500/15', 'border-cyan-400/40', 'text-cyan-200');
+            }
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedbackBox').classList.add('hidden');
+        }
+
+        function shakeForm() {
+            const form = document.getElementById('wordForm');
+            form.classList.remove('animate-shake');
+            void form.offsetWidth;
+            form.classList.add('animate-shake');
+        }
+
+        /**
+         * AKHIR PERTANDINGAN & LAYAR KEMENANGAN
+         */
+        function finishMatch() {
+            stopAllTimers();
+            const p1Won = state.p1Lives > 0;
+
+            const iconEl = document.getElementById('resultIcon');
+            const titleEl = document.getElementById('resultTitle');
+            const subEl = document.getElementById('resultSubtitle');
+            const recordBadge = document.getElementById('newRecordBadge');
+            recordBadge.classList.add('hidden');
+
+            if (config.opponent === 'bot') {
+                if (p1Won) {
+                    playSFX('victory');
+                    iconEl.textContent = '🏆';
+                    titleEl.textContent = 'KAMU MENANG!';
+                    titleEl.className = 'result-title-fluid font-display font-black text-cyan-300 tracking-tight';
+                    subEl.textContent = `${config.p2Name} kehabisan nyawa! Dominasi kosakata yang luar biasa.`;
+                    spawnParticles(window.innerWidth / 2, window.innerHeight / 3, 60);
+                } else {
+                    playSFX('gameover');
+                    iconEl.textContent = '💀';
+                    titleEl.textContent = 'KAMU KALAH!';
+                    titleEl.className = 'result-title-fluid font-display font-black text-rose-400 tracking-tight';
+                    subEl.textContent = `Nyawamu habis! ${config.p2Name} berhasil memenangkan duel ini.`;
+                }
+
+                // Cek High Score
+                if (state.p1Score > state.highScore) {
+                    state.highScore = state.p1Score;
+                    localStorage.setItem('sk_arcade_highscore', state.highScore);
+                    document.getElementById('headerHighScore').textContent = state.highScore.toLocaleString('id-ID');
+                    recordBadge.classList.remove('hidden');
+                }
+            } else {
+                // Mode 2 Pemain (vs Orang Lain)
+                playSFX('victory');
+                const winnerName = p1Won ? config.p1Name : config.p2Name;
+                const loserName = p1Won ? config.p2Name : config.p1Name;
+                iconEl.textContent = '👑';
+                titleEl.textContent = `${winnerName.toUpperCase()} MENANG!`;
+                titleEl.className = 'result-title-fluid font-display font-black text-amber-300 tracking-tight';
+                subEl.textContent = `${loserName} kehabisan nyawa! Pertarungan kata yang sengit.`;
+                spawnParticles(window.innerWidth / 2, window.innerHeight / 3, 60);
+            }
+
+            document.getElementById('statLabelScore1').textContent = `Skor ${config.p1Name}`;
+            document.getElementById('statValueScore1').textContent = state.p1Score.toLocaleString('id-ID');
+            document.getElementById('statLabelScore2').textContent = `Skor ${config.p2Name}`;
+            document.getElementById('statValueScore2').textContent = state.p2Score.toLocaleString('id-ID');
+            document.getElementById('statTotalWords').textContent = `${state.totalWordsCount} Kata`;
+            document.getElementById('statLongestWord').textContent = state.longestWord || '-';
+
+            showScreen('gameover');
+        }
+    </script>
+</body>
+</html>
